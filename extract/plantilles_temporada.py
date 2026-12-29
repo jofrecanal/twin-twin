@@ -1,12 +1,14 @@
 """
-PT3 (D26) · Plantilles 2025-26 de l'ACB i l'Euroliga: posició i alçada de cada jugador.
-  ACB:      18 pàgines de plantilla (acb.com/es/liga/equipos/{slug}/plantilla?editionId=90)
-  Euroliga: 20 plantilles de l'API pública (api-live.euroleague.net/v2/.../clubs/{codi}/people)
+PT3 (D26) / PT4 (D35) · Plantilles d'una temporada de l'ACB i l'Euroliga: posició i alçada.
+  ACB:      una pàgina de plantilla per equip (acb.com/es/liga/equipos/{slug}/plantilla?editionId=...)
+            amb els equips de data/raw/acb/clubs_acb.csv
+  Euroliga: una plantilla per club de l'API pública (api-live.euroleague.net/v2/.../clubs/{codi}/people)
 Pausa de 3 s entre peticions (FONTS.md). El brut es guarda a data/raw/ (fora de Git, D10).
-Resultat: data/raw/plantilles_2025-26.csv i taula `plantilles` a DuckDB.
+Resultat: data/raw/plantilles_<temporada>.csv. La taula `plantilles` de DuckDB es fa amb totes
+les temporades descarregades (una fila per jugador: la temporada més recent amb alçada).
 Grups (D26): Base/Escolta/Guard -> exterior · Alero/Ala-pívot/Forward -> aler · Pívot/Center -> interior
-Ús: python extract/plantilles_temporada.py             (descarrega: 38 peticions)
-    python extract/plantilles_temporada.py --del-disc  (rellegeix el brut, sense peticions)
+Ús: python extract/plantilles_temporada.py 2016             (2016 = 2016-17; descarrega)
+    python extract/plantilles_temporada.py 2016 --del-disc  (rellegeix el brut, sense peticions)
 """
 import json
 import re
@@ -21,18 +23,14 @@ import requests
 CAP = {"User-Agent": "TwinTwin/0.1 (projecte personal no comercial)",
        "Accept": "text/html,application/json"}
 PAUSA = 3
-TEMPORADA, EDICIO, ANY_EUR = "2025-26", 90, 2025
+ANY_EUR = int(next((a for a in sys.argv[1:] if a.isdigit()), 2025))
+TEMPORADA = f"{ANY_EUR}-{str(ANY_EUR + 1)[-2:]}"
+EDICIO = ANY_EUR - 1935   # editionId de l'ACB (2016 -> 81 ... 2025 -> 90)
 DIR_ACB = Path(f"data/raw/acb/plantilles_{TEMPORADA}")
 DIR_EUR = Path(f"data/raw/euroleague/plantilles_{TEMPORADA}")
 
-EQUIPS_ACB = [
-    "asisa-joventut-8", "barca-2", "casademont-zaragoza-16", "fiatc-girona-591",
-    "ilerna-lleida-658", "kidsandus-manresa-10", "kosner-baskonia-3",
-    "la-laguna-tenerife-28", "morabanc-andorra-22", "real-madrid-9",
-    "recoletas-salud-san-pablo-burgos-549", "rio-breogan-25", "surne-bilbao-4",
-    "ucam-murcia-12", "unicaja-14", "valencia-basket-13",
-    "dreamland-gran-canaria-5", "coviran-granada-592",
-]
+_clubs = pd.read_csv("data/raw/acb/clubs_acb.csv")
+EQUIPS_ACB = sorted(_clubs.loc[_clubs["edition_id"] == EDICIO, "slug"])
 GRUPS = {"Base": "exterior", "Escolta": "exterior", "Guard": "exterior",
          "Alero": "aler", "Ala-pívot": "aler", "Forward": "aler",
          "Pívot": "interior", "Center": "interior"}
@@ -132,24 +130,23 @@ def main():
     print(f"\nSense alçada: {df['alcada_cm'].isna().sum()}")
     print(df.groupby("lliga")["alcada_cm"].describe()[["min", "50%", "max"]].to_string())
 
-    con = duckdb.connect("data/twintwin.duckdb")
-    con.execute("CREATE OR REPLACE TABLE plantilles AS SELECT * FROM df")
-    print("\n== Jugadors per sobre del llindar amb posició i alçada ==")
-    print(con.execute("""
-        SELECT v.lliga, COUNT(*) AS jugadors, COUNT(p.jugador_id) AS amb_plantilla,
-               COUNT(p.alcada_cm) AS amb_alcada
-        FROM variables_z v LEFT JOIN plantilles p USING (jugador_id)
-        WHERE v.supera_llindar GROUP BY v.lliga ORDER BY v.lliga
-    """).df().to_string(index=False))
-    falten = con.execute("""
-        SELECT v.lliga, v.jugador_id, v.nom FROM variables_z v
-        LEFT JOIN plantilles p USING (jugador_id)
-        WHERE v.supera_llindar AND p.jugador_id IS NULL ORDER BY 1, 3 LIMIT 15
-    """).df()
-    if len(falten):
-        print("\nExemples de jugadors sense plantilla:\n" + falten.to_string(index=False))
-    con.close()
+    # Control: quants jugadors amb estadístiques d'aquesta temporada tenen plantilla?
+    ids_acb = {f"ACB_{x}" for x in pd.read_csv(f"data/raw/acb/acb_jugadors_{TEMPORADA}.csv")["JUGADOR_ID"]}
+    ids_eur = {f"EUR_{x}" for x in pd.read_csv(f"data/raw/euroleague/euroleague_jugadors_{TEMPORADA}.csv",
+                                               dtype=str)["player.code"]}
+    for lliga, ids in [("ACB", ids_acb), ("EUROLIGA", ids_eur)]:
+        trobats = len(ids & set(df["jugador_id"]))
+        print(f"{lliga}: {trobats} de {len(ids)} jugadors amb estadístiques tenen plantilla "
+              f"({100 * trobats / len(ids):.0f}%)")
 
+    # Taula plantilles amb totes les temporades: una fila per jugador
+    tot = pd.concat([pd.read_csv(p) for p in sorted(Path("data/raw").glob("plantilles_20*.csv"))])
+    tot = (tot.sort_values(["temporada", "alcada_cm"], ascending=[False, True], na_position="last")
+              .drop_duplicates("jugador_id"))
+    con = duckdb.connect("data/twintwin.duckdb")
+    con.execute("CREATE OR REPLACE TABLE plantilles AS SELECT * FROM tot")
+    con.close()
+    print(f"\nTaula plantilles: {len(tot)} jugadors de {tot['temporada'].nunique()} temporades")
 
 if __name__ == "__main__":
     main()

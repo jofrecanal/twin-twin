@@ -60,6 +60,7 @@ bind_rows(lapply(priors, as_tibble), .id = "clau") |>
          mitjana_200 = 100 * plogis(a + b * log(200))) |>
   select(lliga, tir, mitjana_10, mitjana_200, phi, convergeix) |>
   mutate(across(where(is.double), ~ round(.x, 1))) |> print()
+cat("Priors que no convergeixen:", sum(!sapply(priors, `[[`, "convergeix")), "de", length(priors), "\n")
 
 # --- 2. Variables d'estil i de nivell ---
 dimensions <- tribble(
@@ -102,9 +103,9 @@ variables_z <- vars |>
          all_of(dimensions$variable), starts_with("z_"), t2_pct_eb)
 
 # --- 4. Controls ---
-cat("\n=== Shrinkage: els 5 jugadors amb més triples encertats en percentatge (ACB) ===\n")
-variables_z |> filter(lliga == "ACB", supera_llindar) |>
-  left_join(per100 |> select(jugador_id, t3_anot, t3_int), by = "jugador_id") |>
+cat("\n=== Shrinkage: els 5 jugadors amb més triples encertats en percentatge (ACB, última temporada) ===\n")
+variables_z |> filter(lliga == "ACB", supera_llindar, temporada == max(temporada)) |>
+  left_join(per100 |> select(jugador_id, temporada, t3_anot, t3_int), by = c("jugador_id", "temporada")) |>
   mutate(t3_brut = 100 * t3_anot / t3_int) |>
   slice_max(t3_pct_eb, n = 5) |>
   select(nom, t3_anot, t3_int, t3_brut, t3_pct_eb) |>
@@ -123,14 +124,15 @@ normalitza <- function(nom) {
 }
 parells <- variables_z |> filter(supera_llindar) |>
   mutate(clau = normalitza(nom)) |>
-  add_count(lliga, clau) |> filter(n == 1) |>   # fora els noms repetits (dos Jaime Fernández)
-  select(clau, lliga, starts_with("z_")) |>
+  add_count(lliga, temporada, clau) |> filter(n == 1) |>   # fora els noms repetits (dos Jaime Fernández)
+  select(clau, temporada, lliga, starts_with("z_")) |>
   pivot_longer(starts_with("z_"), names_to = "variable", values_to = "z") |>
   pivot_wider(names_from = lliga, values_from = z) |>
   filter(!is.na(ACB), !is.na(EUROLIGA))
 
 cat("\n=== Mateix jugador a l'ACB i a l'Euroliga: correlació dels z-scores ===\n")
-cat("Jugadors trobats a totes dues lligues:", n_distinct(parells$clau), "\n")
+cat("Jugadors trobats a totes dues lligues:", n_distinct(parells$clau),
+    "(", nrow(distinct(parells, clau, temporada)), "jugador-temporades )\n")
 parells |> group_by(variable) |>
   summarise(correlacio = round(cor(ACB, EUROLIGA, use = "complete.obs"), 2)) |>
   arrange(desc(correlacio)) |> print(n = 20)
