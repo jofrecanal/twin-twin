@@ -1,0 +1,139 @@
+"""
+PT4 (D36) · Record linkage: quins jugadors de l'ACB i de l'Euroliga són la mateixa persona.
+Fa servir les plantilles de les 10 temporades (extract/plantilles_temporada.py), sense peticions.
+  1. Candidats: el cognom de l'ACB és dins dels cognoms de l'Euroliga (nom o passaport).
+  2. Es comparen l'edat (ACB: edat el dia de la descàrrega; Euroliga: data de naixement),
+     l'alçada i la inicial del nom.
+     - segur: edat ±1 i nom de pila igual; o edat ±1, mateixa inicial i alçada ±4 cm
+     - inicial diferent: no s'accepta; es llista per revisar (si és bo, va a ALIES)
+  3. Àlies manuals (ALIES), per als casos que les regles no troben.
+Resultat: taula `emparellament` a DuckDB (acb_id, eur_id, confianca...) i un llistat per revisar.
+Ús: python extract/emparellar_jugadors.py
+"""
+import re
+import unicodedata
+from datetime import date
+from pathlib import Path
+
+import duckdb
+import pandas as pd
+
+DATA_DESCARREGA = date(2026, 12, 15)   # les edats de l'ACB són les d'aquests dies
+PARTICULES = {"de", "da", "del", "della", "di", "do", "dos", "la", "le", "van", "von", "der",
+              "jr", "sr", "ii", "iii", "iv", "el"}
+ALIES = [  # (acb_id, eur_id) que les regles no troben
+]
+
+
+def tokens(text):
+    if not isinstance(text, str):
+        return []
+    t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return [x for x in re.split(r"[^a-z]+", t) if x and x not in PARTICULES]
+
+
+def edat_el(dia, naixement):
+    try:
+        n = date.fromisoformat(naixement)
+    except (TypeError, ValueError):
+        return None
+    return dia.year - n.year - ((dia.month, dia.day) < (n.month, n.day))
+
+
+pl = pd.concat([pd.read_csv(p) for p in sorted(Path("data/raw").glob("plantilles_20*.csv"))])
+
+
+def resum(df):
+    return df.groupby("jugador_id").agg(
+        nom=("nom", "last"), nom_pila=("nom_pila", "last"), cognom=("cognom", "last"),
+        edat=("edat", "median"), data_naixement=("data_naixement", "last"),
+        alcada=("alcada_cm", "median"), temporades=("temporada", lambda s: ",".join(sorted(set(s))))
+    ).reset_index()
+
+
+acb = resum(pl[pl["lliga"] == "ACB"])
+eur = resum(pl[pl["lliga"] == "EUROLIGA"])
+eur["edat"] = eur["data_naixement"].map(lambda x: edat_el(DATA_DESCARREGA, x))
+
+acb["cog"] = acb["cognom"].map(tokens)
+acb["pila"] = acb.apply(lambda r: set(tokens(r["nom_pila"])) | set(tokens(str(r["nom"]).split(" ")[0])), axis=1)
+eur["cog1"] = eur["nom"].map(lambda x: set(tokens(str(x).split(",")[0])))       # cognom del nom habitual
+eur["cog2"] = eur["cognom"].map(lambda x: set(tokens(x)))                          # cognoms del passaport
+eur["pila"] = eur.apply(lambda r: set(tokens(r["nom_pila"])) |
+                        set(tokens(str(r["nom"]).split(",")[1] if "," in str(r["nom"]) else "")), axis=1)
+
+# Índex de l'Euroliga per cognom, per no comparar tothom amb tothom
+index = {}
+for i, r in eur.iterrows():
+    for tk in r["cog1"] | r["cog2"]:
+        index.setdefault(tk, set()).add(i)
+
+parells, possibles = [], []
+for _, a in acb.iterrows():
+    if not a["cog"]:
+        continue
+    for j in set.intersection(*(index.get(tk, set()) for tk in a["cog"])):
+        e = eur.loc[j]
+        if pd.isna(a["edat"]) or pd.isna(e["edat"]) or abs(a["edat"] - e["edat"]) > 1:
+            continue
+        d_edat = abs(a["edat"] - e["edat"])
+        d_alc = abs(a["alcada"] - e["alcada"]) if pd.notna(a["alcada"]) and pd.notna(e["alcada"]) else None
+        nom_igual = bool(a["pila"] & e["pila"])
+        inicial = bool({x[0] for x in a["pila"]} & {x[0] for x in e["pila"]})
+        cognom_habitual = set(a["cog"]) <= e["cog1"]
+        fila = {"acb_id": a["jugador_id"], "eur_id": e["jugador_id"], "nom_acb": a["nom"],
+                "nom_eur": e["nom"], "dif_edat": d_edat, "dif_alcada": d_alc, "nom_igual": nom_igual,
+                "temporades_acb": a["temporades"], "temporades_eur": e["temporades"]}
+        # El segon cognom del passaport només compta si el nom de pila és el mateix
+        if not (cognom_habitual or nom_igual):
+            continue
+        # Nom de pila igual: s'accepta encara que les alçades no coincideixin (cada lliga en
+        # pot donar una de diferent: Khalifa Diop 215/208 cm, Stefan Joksimovic 201/194 cm)
+        # (només amb el cognom habitual: amb el segon cognom del passaport cal l'alçada, perquè
+        #  si no Alberto Díaz surt amb Alberto Abalde, "ABALDE DIAZ")
+        if inicial and ((nom_igual and cognom_habitual) or d_alc is None or d_alc <= 4):
+            parells.append(fila | {"confianca": "segur"})
+        elif cognom_habitual and d_edat == 0 and d_alc is not None and d_alc <= 1:
+            possibles.append(fila)      # inicial diferent: es llista per revisar, no s'accepta
+
+emp = pd.DataFrame(parells)
+for acb_id, eur_id in ALIES:
+    a = acb.set_index("jugador_id").loc[acb_id]; e = eur.set_index("jugador_id").loc[eur_id]
+    emp = pd.concat([emp, pd.DataFrame([{"acb_id": acb_id, "eur_id": eur_id, "nom_acb": a["nom"],
+                                         "nom_eur": e["nom"], "confianca": "manual", "nom_igual": True,
+                                         "dif_edat": 0, "dif_alcada": 0}])])
+
+# Un a un: si un jugador té més d'un candidat, es queda el de nom igual i menys diferències
+emp["ordre"] = (~emp["nom_igual"]).astype(int) * 100 + emp["dif_alcada"].fillna(9) + emp["dif_edat"].fillna(9)
+emp = emp.sort_values(["confianca", "ordre"], key=lambda s: s.map({"manual": -1}).fillna(0) if s.name == "confianca" else s)
+descartats = emp[emp.duplicated("acb_id") | emp.duplicated("eur_id")]
+emp = emp[~(emp.duplicated("acb_id") | emp.duplicated("eur_id"))].drop(columns="ordre")
+
+print(f"Jugadors únics: ACB {len(acb)}, Euroliga {len(eur)}")
+print(f"Parells: {len(emp)}  ->", emp["confianca"].value_counts().to_dict())
+comuna = emp.apply(lambda r: bool(set(str(r["temporades_acb"]).split(",")) &
+                                  set(str(r["temporades_eur"]).split(","))), axis=1)
+print(f"  ... han jugat totes dues competicions la mateixa temporada: {comuna.sum()}")
+print(f"  ... han canviat de lliga entre temporades (sense coincidir): {(~comuna).sum()}")
+
+print(f"\n== Candidats descartats perquè el jugador ja tenia una parella millor ({len(descartats)}) ==")
+print(descartats[["nom_acb", "nom_eur", "dif_edat", "dif_alcada", "nom_igual"]].to_string(index=False))
+print(f"\n== Possibles amb inicial diferent, NO acceptats (revisar; si són bons, van a ALIES) ({len(possibles)}) ==")
+if possibles:
+    print(pd.DataFrame(possibles)[["acb_id", "eur_id", "nom_acb", "nom_eur", "dif_edat", "dif_alcada"]].to_string(index=False))
+
+con = duckdb.connect("data/twintwin.duckdb")
+try:
+    vell = con.execute("SELECT acb_id, eur_id, nom_acb, nom_eur FROM parells").df()
+    nous = set(zip(emp["acb_id"], emp["eur_id"]))
+    falten = vell[[(a, e) not in nous for a, e in zip(vell["acb_id"], vell["eur_id"])]]
+    print(f"\n== Parells de la 2025-26 (taula parells, 06_twins.R): {len(vell)}; "
+          f"recuperats: {len(vell) - len(falten)} ==")
+    if len(falten):
+        print(falten.to_string(index=False))
+except Exception as ex:
+    print("No s'ha pogut comparar amb la taula parells:", ex)
+con.register("tmp", emp)
+con.execute("CREATE OR REPLACE TABLE emparellament AS SELECT * FROM tmp")
+con.close()
+print("\nTaula emparellament guardada")

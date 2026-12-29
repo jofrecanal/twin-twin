@@ -68,7 +68,10 @@ def llegir_acb(html, slug):
             files.append({"lliga": "ACB", "jugador_id": f"ACB_{p['id']}", "nom": p.get("nickname"),
                           "equip": slug, "posicio": p.get("gameRole"),
                           "alcada_cm": e.get("height") or p.get("height") or None,
-                          "baixa": clau == "playerAbsences"})
+                          "baixa": clau == "playerAbsences",
+                          # PT4 (record linkage): l'edat és la del dia de la descàrrega
+                          "nom_pila": p.get("firstName"), "cognom": p.get("lastName"),
+                          "edat": e.get("age"), "nacionalitat": e.get("nationalityCountry")})
     return files
 
 
@@ -88,7 +91,11 @@ def llegir_euroliga(text, codi):
         p = e["person"]
         files.append({"lliga": "EUROLIGA", "jugador_id": f"EUR_{p['code']}", "nom": p.get("name"),
                       "equip": codi, "posicio": e.get("positionName"),
-                      "alcada_cm": p.get("height") or None, "baixa": not e.get("active", True)})
+                      "alcada_cm": p.get("height") or None, "baixa": not e.get("active", True),
+                      # PT4 (record linkage)
+                      "nom_pila": p.get("passportName"), "cognom": p.get("passportSurname"),
+                      "data_naixement": (p.get("birthDate") or "")[:10] or None,
+                      "nacionalitat": (p.get("country") or {}).get("name")})
     return files
 
 
