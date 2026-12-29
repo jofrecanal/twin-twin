@@ -1,5 +1,5 @@
 # analysis/06_twins.R
-# PT5 · Twin engine v3, all seasons (D3, D24, D26, D28, D34, D36, D37, D38)
+# PT5 · Twin engine v3, all seasons (D3, D24, D26, D28, D34, D36, D37, D38, D39)
 # - The unit is the player-season (D37): Hezonja 2023-24 and Hezonja 2024-25 are two units.
 # - Twins come from the other league and from any season. A player is never his own twin,
 #   in any season, and each twin appears once per list, at his closest season.
@@ -19,7 +19,7 @@ library(purrr)
 
 W_ESTIL        <- 0.8   # D3
 N_TOP          <- 3     # top 3, used in the checks
-N_DESAR        <- 5     # twins stored for each unit
+N_DESAR        <- 7     # twins stored for each unit, as on the app card (D39)
 MARGE_ALCADA   <- 7     # cm (D26)
 MARGE_ALER_INT <- 4     # cm, forward <-> big (D28)
 
