@@ -28,6 +28,10 @@ traductor/*_files/
 app/validacio/privat/
 app/validacio/dades_app.rds
 
+# Public app: data file (made by analysis/12_app_data.R)
+app/twintwin/app_data.rds
+app/twintwin/rsconnect/
+
 # macOS
 .DS_Store
 app/validacio/rsconnect/

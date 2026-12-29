@@ -8,6 +8,7 @@
 # - Position and height filter (D26, D28): no guard <-> big pairs; height within 7 cm
 #   (widened 5 cm at a time if a unit has too few candidates); forward <-> big within 4 cm.
 # - Same player across leagues: `emparellament` table (D36, extract/emparellar_jugadors.py).
+# - Similarity by dimension (D40): same scale, with the median distance of each dimension.
 # - Output: `twins_temporades` table in DuckDB. The old `twins` table (2025-26 only) is
 #   kept, because 07, 10 and 11 still read it; `parells` is kept for traductor/.
 # The comparison with Mahalanobis and PCA (D24) is in the Git history of this file.
@@ -106,6 +107,17 @@ cat(sprintf("\n== Filter ==\nAllowed pairs: %.0f%%. Units with a wider margin: %
 # 100% = identical; 50% = the median pair among those that pass the filter; minimum 0%
 D_TIPICA  <- median(d_total[base & !mateixa_persona])
 similitud <- function(d) pmax(0, 100 - 50 * d / D_TIPICA)
+
+# The same scale for each dimension, for the "why" of the app card (D40). Display only:
+# the order of the twins depends on d_total alone.
+COLS_SIM <- c(sim_tir = "Dieta de tir", sim_creacio = "Creació", sim_rebot = "Rebot",
+              sim_defensa = "Activitat defensiva", sim_pes_atac = "Pes a l'atac",
+              sim_nivell = "Nivell")
+stopifnot(setequal(COLS_SIM, dims$dimensio))
+sim_dims <- map(COLS_SIM, function(nom_dim) {
+  D <- dist_ponderada(pesos |> filter(dimensio == nom_dim))
+  pmax(100 - 50 * D / median(D[base & !mateixa_persona]), 0)   # matrix first: keeps its shape
+})
 cat(sprintf("\n== Similarity ==\nMedian distance of an allowed pair (= 50%%): %.3f\n", D_TIPICA))
 
 # 6. Validation: does a player find himself in the other league? ------------------
@@ -133,21 +145,24 @@ print(validacio |> mutate(across(c(top1, top3), ~ round(.x, 2))))
 
 # 7. Twins table -----------------------------------------------------------------
 # `persones` = person of each column of D; only his closest season is kept (D37)
-taula_twins <- function(D, De, Dn, P, persones) {
+taula_twins <- function(D, De, Dn, P, persones, sims) {
   map_dfr(seq_len(nrow(D)), function(i) {
     ok  <- which(P[i, ])
     ok  <- ok[order(D[i, ok])]
     top <- head(ok[!duplicated(persones[ok])], N_DESAR)
     tibble(unitat_id = rownames(D)[i], rang = seq_along(top), twin_unitat_id = colnames(D)[top],
            d_total = unname(D[i, top]), d_estil = unname(De[i, top]),
-           d_nivell = unname(Dn[i, top]))
+           d_nivell = unname(Dn[i, top]),
+           !!!map(sims, \(S) unname(S[i, top])))
   })
 }
 info <- jug |> select(unitat_id, jugador_id, persona_id, nom, lliga, temporada, equips,
                       posicio, alcada_cm)
 twins <- bind_rows(
-  taula_twins(d_total, d_estil, d_nivell, permes_ae & !mateixa_persona, eur$persona_id),
-  taula_twins(t(d_total), t(d_estil), t(d_nivell), t(permes_ea & !mateixa_persona), acb$persona_id)) |>
+  taula_twins(d_total, d_estil, d_nivell, permes_ae & !mateixa_persona, eur$persona_id,
+              sim_dims),
+  taula_twins(t(d_total), t(d_estil), t(d_nivell), t(permes_ea & !mateixa_persona), acb$persona_id,
+              map(sim_dims, t))) |>
   left_join(info, by = "unitat_id") |>
   left_join(info |> rename_with(~ paste0("twin_", .x)), by = "twin_unitat_id") |>
   rename(twin_id = twin_jugador_id) |>
@@ -160,7 +175,7 @@ twins <- bind_rows(
   })() |>
   select(jugador_id, nom, lliga, temporada, equips, posicio, alcada_cm, rang,
          twin_id, twin_nom, twin_lliga, twin_temporada, twin_equips, twin_posicio,
-         twin_alcada_cm, similitud, d_total, d_estil, d_nivell, metode)
+         twin_alcada_cm, similitud, d_total, d_estil, d_nivell, metode, all_of(names(COLS_SIM)))
 
 stopifnot(!anyNA(twins$twin_nom), all(is.finite(twins$d_total)))
 dbWriteTable(con, "twins_temporades", twins, overwrite = TRUE)

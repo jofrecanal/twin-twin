@@ -22,6 +22,17 @@ DATA_DESCARREGA = date(2026, 12, 15)   # les edats de l'ACB són les d'aquests d
 PARTICULES = {"de", "da", "del", "della", "di", "do", "dos", "la", "le", "van", "von", "der",
               "jr", "sr", "ii", "iii", "iv", "el"}
 ALIES = [  # (acb_id, eur_id) que les regles no troben
+    # Same usual name, age and height (29 Dec 2026). The rules miss them because the ACB
+    # writes the passport surname in another way (Wiley = "Vajli", Thompkins = "Thompkins lll")
+    ("ACB_20211615", "EUR_005836"),  # Trey Thompkins
+    ("ACB_20212449", "EUR_007996"),  # Jordan McRae
+    ("ACB_30000004", "EUR_009472"),  # Jacob Wiley
+    ("ACB_30000269", "EUR_009600"),  # Makai Mason
+    ("ACB_30000475", "EUR_009212"),  # Tristan Vukcevic
+    ("ACB_30000996", "EUR_005014"),  # Charles Jenkins
+    ("ACB_30002677", "EUR_011317"),  # Markel Starks
+    ("ACB_30003249", "EUR_007946"),  # Jordan Theodore
+    ("ACB_30003406", "EUR_009866"),  # Corey Walden
 ]
 
 
@@ -101,6 +112,8 @@ for acb_id, eur_id in ALIES:
     a = acb.set_index("jugador_id").loc[acb_id]; e = eur.set_index("jugador_id").loc[eur_id]
     emp = pd.concat([emp, pd.DataFrame([{"acb_id": acb_id, "eur_id": eur_id, "nom_acb": a["nom"],
                                          "nom_eur": e["nom"], "confianca": "manual", "nom_igual": True,
+                                         "temporades_acb": a["temporades"],
+                                         "temporades_eur": e["temporades"],
                                          "dif_edat": 0, "dif_alcada": 0}])])
 
 # Un a un: si un jugador té més d'un candidat, es queda el de nom igual i menys diferències
