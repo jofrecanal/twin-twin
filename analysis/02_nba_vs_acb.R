@@ -2,7 +2,7 @@
 library(tidyverse)
 library(DBI)
 
-con <- dbConnect(duckdb::duckdb(), "data/miralls.duckdb", read_only = TRUE)
+con <- dbConnect(duckdb::duckdb(), "data/twintwin.duckdb", read_only = TRUE)
 
 # Sumem per jugador (a l'ACB, qui va canviar d'equip té dues files)
 dades <- dbGetQuery(con, "

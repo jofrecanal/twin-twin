@@ -18,7 +18,7 @@ import duckdb
 import pandas as pd
 import requests
 
-CAP = {"User-Agent": "ProjecteMiralls/0.1 (projecte personal no comercial)",
+CAP = {"User-Agent": "TwinTwin/0.1 (projecte personal no comercial)",
        "Accept": "text/html,application/json"}
 PAUSA = 3
 TEMPORADA, EDICIO, ANY_EUR = "2025-26", 90, 2025
@@ -132,7 +132,7 @@ def main():
     print(f"\nSense alçada: {df['alcada_cm'].isna().sum()}")
     print(df.groupby("lliga")["alcada_cm"].describe()[["min", "50%", "max"]].to_string())
 
-    con = duckdb.connect("data/miralls.duckdb")
+    con = duckdb.connect("data/twintwin.duckdb")
     con.execute("CREATE OR REPLACE TABLE plantilles AS SELECT * FROM df")
     print("\n== Jugadors per sobre del llindar amb posició i alçada ==")
     print(con.execute("""

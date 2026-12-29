@@ -1,4 +1,4 @@
-name: miralls
+name: twintwin
 channels:
   - conda-forge
 dependencies:

@@ -19,7 +19,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-CAP = {"User-Agent": "ProjecteMiralls/0.1 (projecte personal no comercial)"}
+CAP = {"User-Agent": "TwinTwin/0.1 (projecte personal no comercial)"}
 EDICIO, FASE, TEMPORADA = 90, 107, "2025-26"
 CARPETA_RAW = Path("data/raw/acb")
 CARPETA_EQUIPS = CARPETA_RAW / f"equips_{TEMPORADA}"

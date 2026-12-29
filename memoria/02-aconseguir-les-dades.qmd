@@ -47,7 +47,7 @@ Amb tot a la mateixa base de dades, ja podia posar les dues lligues al mateix gr
 Dues coses em van cridar l'atenció:
 
 - Els núvols de punts de les dues lligues **se solapen molt**. Però fer 20 punts contra defenses de l'ACB no és el mateix que fer-los contra defenses de la NBA. Justament això és el que haurà de mesurar el model de traducció del projecte.
-- Els grans creadors de l'ACB, com Marcelinho Huertas o Ricky Rubio, apareixen a la mateixa zona d'assistències que Dončić o Jokić. Potser ja tenim els primers candidats a mirall...
+- Els grans creadors de l'ACB, com Marcelinho Huertas o Ricky Rubio, apareixen a la mateixa zona d'assistències que Dončić o Jokić. Potser ja tenim els primers candidats a twin...
 
 ## Què he après
 

@@ -1,8 +1,8 @@
 # app/validacio/app.R
-# PT3 · Validació interactiva dels miralls (D27)
-# Mostra un jugador triat a l'atzar (equilibrat per lliga i grup) i els seus 3 miralls
+# PT3 · Validació interactiva dels twins (D27)
+# Mostra un jugador triat a l'atzar (equilibrat per lliga i grup) i els seus 3 twins
 # només amb estadístiques de box score (sense res del motor), en ordre barrejat (A, B, C).
-# Cada mirall es valora com a Bo / Dubtós / Dolent, amb un comentari opcional.
+# Cada twin es valora com a Bo / Dubtós / Dolent, amb un comentari opcional.
 # - Dades: dades_app.rds (analysis/07_dades_app.R; fora de Git).
 # - Configuració privada (fora de Git): privat/config.R (codi d'accés i full de Google Sheets)
 #   i privat/clau_google.json (compte de servei). Sense configuració, les valoracions es
@@ -15,12 +15,12 @@ library(readr)
 
 VERSIO   <- "v2: 12 variables d'estil, filtre exterior-interior i ±7 cm (D26)"
 COLUMNES <- c("data_hora", "valorador", "versio", "jugador_id", "nom", "lliga", "lletra",
-              "rang", "mirall_id", "mirall_nom", "valoracio", "comentari")
+              "rang", "twin_id", "twin_nom", "valoracio", "comentari")
 FITXER_LOCAL <- file.path("..", "..", "analysis", "valoracions", "valoracions.csv")
 
 # --- Dades ---
 dades   <- readRDS("dades_app.rds")
-miralls <- dades$miralls
+twins <- dades$twins
 
 # --- Configuració privada ---
 CODI_ACCES <- NULL
@@ -47,13 +47,13 @@ box <- dades$per100 |>
             `TL%` = 100 * tl_anot / tl_int)
 
 fitxes <- bind_rows(
-  miralls |> distinct(jugador_id, nom, lliga, equips, posicio, alcada_cm),
-  miralls |> distinct(jugador_id = mirall_id, nom = mirall_nom, lliga = mirall_lliga,
-                      equips = mirall_equips, posicio = mirall_posicio,
-                      alcada_cm = mirall_alcada_cm)
+  twins |> distinct(jugador_id, nom, lliga, equips, posicio, alcada_cm),
+  twins |> distinct(jugador_id = twin_id, nom = twin_nom, lliga = twin_lliga,
+                      equips = twin_equips, posicio = twin_posicio,
+                      alcada_cm = twin_alcada_cm)
 ) |> distinct(jugador_id, .keep_all = TRUE)
 
-jugadors <- miralls |>
+jugadors <- twins |>
   distinct(jugador_id, nom, lliga) |>
   left_join(dades$plantilles, by = "jugador_id") |>
   mutate(grup = coalesce(grup, "sense grup"), estrat = paste(lliga, grup))
@@ -66,6 +66,7 @@ llegir_valoracions <- function() {
   } else {
     tibble()
   }
+  v <- dplyr::rename_with(v, ~ sub("^mirall", "twin", .x))   # capçaleres antigues del full
   for (c in COLUMNES) if (!c %in% names(v)) v[[c]] <- rep(NA_character_, nrow(v))
   v
 }
@@ -94,7 +95,7 @@ taula_box <- function(ids, etiquetes) {
 }
 
 ui <- fluidPage(
-  titlePanel("Projecte Miralls · Validació de miralls"),
+  titlePanel("Twin Twin · Validació de twins"),
   uiOutput("pantalla")
 )
 
@@ -155,10 +156,10 @@ server <- function(input, output, session) {
   # Quan canvia el nom, tria un jugador que aquesta persona no hagi valorat
   observeEvent(input$valorador, seguent(), ignoreInit = TRUE)
 
-  # Miralls del jugador actual, en l'ordre barrejat que es mostra (A, B, C)
+  # Twins del jugador actual, en l'ordre barrejat que es mostra (A, B, C)
   mostrats <- reactive({
     req(actual())
-    m <- miralls |> filter(jugador_id == actual()$jugador_id) |> arrange(rang)
+    m <- twins |> filter(jugador_id == actual()$jugador_id) |> arrange(rang)
     m <- m[ordre()[seq_len(nrow(m))], ]
     m$lletra <- LETTERS[seq_len(nrow(m))]
     m
@@ -179,7 +180,7 @@ server <- function(input, output, session) {
   output$box <- renderTable({
     req(actual())
     m <- mostrats()
-    taula_box(c(actual()$jugador_id, m$mirall_id), c("Jugador", m$lletra))
+    taula_box(c(actual()$jugador_id, m$twin_id), c("Jugador", m$lletra))
   }, align = "l", striped = TRUE)
 
   output$valoracions_ui <- renderUI({
@@ -188,7 +189,7 @@ server <- function(input, output, session) {
     lapply(seq_len(nrow(m)), function(i) {
       r <- m[i, ]
       wellPanel(
-        strong(sprintf("%s. %s (%s)", r$lletra, r$mirall_nom, neteja_equip(r$mirall_equips))),
+        strong(sprintf("%s. %s (%s)", r$lletra, r$twin_nom, neteja_equip(r$twin_equips))),
         radioButtons(id("val", i), NULL, c("Bo", "Dubtós", "Dolent"),
                      selected = character(0), inline = TRUE),
         textInput(id("com", i), NULL, placeholder = "Comentari (opcional)", width = "100%")
@@ -213,7 +214,7 @@ server <- function(input, output, session) {
       data_hora = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), valorador = nom_valorador(),
       versio = VERSIO, jugador_id = actual()$jugador_id, nom = actual()$nom,
       lliga = actual()$lliga, lletra = m$lletra, rang = as.character(m$rang),
-      mirall_id = m$mirall_id, mirall_nom = m$mirall_nom,
+      twin_id = m$twin_id, twin_nom = m$twin_nom,
       valoracio = v, comentari = com)
     ok <- tryCatch({
       if (EN_LINIA) {
@@ -243,7 +244,7 @@ server <- function(input, output, session) {
       mutate(valoracio = factor(valoracio, c("Bo", "Dubtós", "Dolent")),
              pct = sprintf("%.0f%%", 100 * n / sum(n))) |>
       arrange(valoracio) |>
-      rename(`Valoració` = valoracio, Miralls = n, `%` = pct)
+      rename(`Valoració` = valoracio, Twins = n, `%` = pct)
   })
 }
 

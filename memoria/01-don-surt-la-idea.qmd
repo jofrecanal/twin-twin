@@ -4,7 +4,7 @@ Aquest projecte neix d'unes ganes molt concretes: aplicar el que he après estud
 
 Vinc de la bioinformàtica. El grau i després el màster en bioestadística i bioinformàtica m'han ensenyat a treballar amb dades sorolloses, a comparar grups que no són directament comparables i a dir sempre amb quina incertesa afirmo una cosa. Mentrestant, però, els caps de setmana i les converses amb els amics giraven al voltant d'una altra cosa: els partits de la NBA, l'Euroliga i l'ACB.
 
-El Projecte Miralls és el punt on es troben aquests dos mons.
+El Twin Twin és el punt on es troben aquests dos mons.
 
 ## La pregunta
 
@@ -12,7 +12,7 @@ Qualsevol aficionat ha tingut alguna vegada aquesta discussió: aquell jugador q
 
 Aquest projecte intenta respondre-ho amb dades, en dues parts:
 
-- **Miralls:** per a cada jugador, quins són els jugadors de les altres lligues amb un estil de joc més semblant.
+- **Twins:** per a cada jugador, quins són els jugadors de les altres lligues amb un estil de joc més semblant.
 - **Traducció:** com canvien les estadístiques d'un jugador quan passa d'una lliga a una altra, i amb quina incertesa ho podem dir.
 
 Hi ha una connexió curiosa amb la meva formació. En bioinformàtica, quan es comparen mostres processades en laboratoris o en dies diferents, cal corregir els anomenats *batch effects*: diferències que no vénen de la biologia, sinó de com s'han mesurat les dades. Amb les lligues passa una cosa semblant. Un partit de la NBA dura 48 minuts i un de l'ACB, 40; el ritme, les regles i el nivell mitjà també són diferents. Abans de comparar jugadors, cal tractar cada lliga com un "lot" i corregir aquestes diferències.
@@ -25,7 +25,7 @@ La idea, però, va més enllà. M'agradaria que el sistema de traducció es pogu
 
 ## Què és i què no és aquest projecte
 
-No pretén ser l'anàlisi definitiva del bàsquet ni una aplicació professional. Tampoc no busco cap resultat concret: no hi ha cap jugador que em faci especial il·lusió veure emmirallat. Simplement vull comparar jugadors i entendre en què s'assemblen i en què es diferencien.
+No pretén ser l'anàlisi definitiva del bàsquet ni una aplicació professional. Tampoc no busco cap resultat concret: no hi ha cap jugador que em faci especial il·lusió veure emtwinat. Simplement vull comparar jugadors i entendre en què s'assemblen i en què es diferencien.
 
 El que sí que vol ser és un bon punt de partida: un projecte curiós i divertit, però fet amb rigor, que demostri que l'anàlisi de dades pot aportar alguna cosa al bàsquet. M'agradaria dedicar-me al món de l'esport, i especialment al bàsquet, i aquesta és la meva manera de començar.
 

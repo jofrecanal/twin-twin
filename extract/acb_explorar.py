@@ -9,7 +9,7 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
-CAP = {"User-Agent": "ProjecteMiralls/0.1 (projecte personal no comercial)"}
+CAP = {"User-Agent": "TwinTwin/0.1 (projecte personal no comercial)"}
 CARPETA_RAW = Path("data/raw/acb")
 CARPETA_RAW.mkdir(parents=True, exist_ok=True)
 

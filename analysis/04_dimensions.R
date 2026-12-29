@@ -6,7 +6,7 @@
 library(tidyverse)
 library(DBI)
 
-con <- dbConnect(duckdb::duckdb(), "data/miralls.duckdb")
+con <- dbConnect(duckdb::duckdb(), "data/twintwin.duckdb")
 per100 <- dbGetQuery(con, "SELECT * FROM per100")
 
 # --- 1. Shrinkage dels percentatges de tir (D21) ---

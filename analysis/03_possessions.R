@@ -1,11 +1,11 @@
 # PT2 · Possessions i estadístiques per 100 possessions (ACB i Euroliga)
 # Decisions: D15 (per 100 possessions a pista, 0,44), D18 (totals d'equip i rivals),
 #            D19 (jugadors traspassats), D22 (llindar del 15% dels minuts possibles)
-# Llegeix data/miralls.duckdb i hi escriu la taula nova `per100` (fora de Git, D10).
+# Llegeix data/twintwin.duckdb i hi escriu la taula nova `per100` (fora de Git, D10).
 library(tidyverse)
 library(DBI)
 
-con <- dbConnect(duckdb::duckdb(), "data/miralls.duckdb")
+con <- dbConnect(duckdb::duckdb(), "data/twintwin.duckdb")
 
 equips_tot <- dbGetQuery(con, "SELECT * FROM totals_equip WHERE lliga IN ('ACB', 'EUROLIGA')")
 jug <- dbGetQuery(con, "

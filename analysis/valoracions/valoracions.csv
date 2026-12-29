@@ -1,4 +1,4 @@
-data_hora,valorador,versio,jugador_id,nom,lliga,lletra,rang,mirall_id,mirall_nom,valoracio,comentari
+data_hora,valorador,versio,jugador_id,nom,lliga,lletra,rang,twin_id,twin_nom,valoracio,comentari
 2026-11-19 15:11:18,Jofre,"v2: 12 variables d'estil, filtre exterior-interior i ±7 cm (D26)",EUR_010316,"AJINCA, MELVIN",EUROLIGA,A,1,ACB_20210392,Josep Puerto,Bo,NA
 2026-11-19 15:11:18,Jofre,"v2: 12 variables d'estil, filtre exterior-interior i ±7 cm (D26)",EUR_010316,"AJINCA, MELVIN",EUROLIGA,B,3,ACB_30003969,Justin Mckoy,Bo,NA
 2026-11-19 15:11:18,Jofre,"v2: 12 variables d'estil, filtre exterior-interior i ±7 cm (D26)",EUR_010316,"AJINCA, MELVIN",EUROLIGA,C,2,ACB_30001214,Elias Valtonen,Bo,NA

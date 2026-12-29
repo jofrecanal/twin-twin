@@ -1,6 +1,6 @@
 # 10_valoracions_dimensions.R
 # Part 2 de l'anàlisi de les valoracions (D27): quines diferències entre
-# jugador i mirall van lligades a valoracions pitjors. Només llegeix.
+# jugador i twin van lligades a valoracions pitjors. Només llegeix.
 
 library(readr); library(dplyr); library(tidyr); library(DBI); library(duckdb)
 
@@ -10,9 +10,9 @@ vals <- read_csv("analysis/valoracions/valoracions.csv",
          ordre  = factor(valoracio, levels = c("Dolent", "Dubtós", "Bo"), ordered = TRUE),
          dolent = as.integer(valoracio == "Dolent"))
 
-con <- dbConnect(duckdb(), "data/miralls.duckdb", read_only = TRUE)
-mir  <- dbGetQuery(con, "SELECT jugador_id, mirall_id, alcada_cm, mirall_alcada_cm,
-                         d_total, d_estil, d_nivell FROM miralls")
+con <- dbConnect(duckdb(), "data/twintwin.duckdb", read_only = TRUE)
+mir  <- dbGetQuery(con, "SELECT jugador_id, twin_id, alcada_cm, twin_alcada_cm,
+                         d_total, d_estil, d_nivell FROM twins")
 vz   <- dbGetQuery(con, "SELECT * FROM variables_z")
 dims <- dbGetQuery(con, "SELECT * FROM dimensions")
 dbDisconnect(con, shutdown = TRUE)
@@ -21,29 +21,29 @@ zl <- vz |> select(jugador_id, starts_with("z_")) |>
   pivot_longer(-jugador_id, names_to = "variable", values_to = "z", names_prefix = "z_") |>
   filter(variable %in% dims$variable)
 
-dif <- distinct(vals, jugador_id, mirall_id) |>
+dif <- distinct(vals, jugador_id, twin_id) |>
   inner_join(zl, by = "jugador_id", relationship = "many-to-many") |>
-  inner_join(zl, by = c("mirall_id" = "jugador_id", "variable"), suffix = c("_j", "_m")) |>
+  inner_join(zl, by = c("twin_id" = "jugador_id", "variable"), suffix = c("_j", "_m")) |>
   mutate(d2 = (z_j - z_m)^2) |>
   inner_join(dims, by = "variable")
 
 noms_dim <- unique(dims$dimensio)
 noms_dim <- setNames(paste0("dim_", janitor::make_clean_names(noms_dim)), noms_dim)
 
-per_dim <- dif |> group_by(jugador_id, mirall_id, dimensio) |>
+per_dim <- dif |> group_by(jugador_id, twin_id, dimensio) |>
   summarise(d = sqrt(mean(d2)), .groups = "drop") |>
   mutate(dimensio = noms_dim[dimensio]) |>
   pivot_wider(names_from = dimensio, values_from = d)
 
 per_var <- dif |>
-  transmute(jugador_id, mirall_id, variable = paste0("v_", variable), d = abs(z_j - z_m)) |>
+  transmute(jugador_id, twin_id, variable = paste0("v_", variable), d = abs(z_j - z_m)) |>
   pivot_wider(names_from = variable, values_from = d)
 
 df <- vals |>
-  left_join(mir,     by = c("jugador_id", "mirall_id")) |>
-  left_join(per_dim, by = c("jugador_id", "mirall_id")) |>
-  left_join(per_var, by = c("jugador_id", "mirall_id")) |>
-  mutate(dif_alcada = abs(as.numeric(alcada_cm) - as.numeric(mirall_alcada_cm)))
+  left_join(mir,     by = c("jugador_id", "twin_id")) |>
+  left_join(per_dim, by = c("jugador_id", "twin_id")) |>
+  left_join(per_var, by = c("jugador_id", "twin_id")) |>
+  mutate(dif_alcada = abs(as.numeric(alcada_cm) - as.numeric(twin_alcada_cm)))
 
 cat("\n== Control d'unions ==\n")
 cat("Valoracions:", nrow(df), "| sense distància:", sum(is.na(df$d_total)),
@@ -85,6 +85,6 @@ print(df |> group_by(valorador, lliga) |>
   summarise(n = n(), puntuacio = round(100 * mean(punts)),
             dolent = round(100 * mean(dolent)), .groups = "drop"))
 
-cat("\n== Comentaris dels miralls dolents ==\n")
+cat("\n== Comentaris dels twins dolents ==\n")
 com <- df |> filter(valoracio == "Dolent", !is.na(comentari))
-writeLines(paste0("- ", com$nom, " -> ", com$mirall_nom, ": ", com$comentari))
+writeLines(paste0("- ", com$nom, " -> ", com$twin_nom, ": ", com$comentari))

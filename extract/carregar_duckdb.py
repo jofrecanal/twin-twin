@@ -14,7 +14,7 @@ import duckdb
 import pandas as pd
 
 TEMPORADA = "2025-26"
-BD = Path("data/miralls.duckdb")
+BD = Path("data/twintwin.duckdb")
 RAW = Path("data/raw")
 
 COMPTADORS = ["partits", "punts", "t2_anot", "t2_int", "t3_anot", "t3_int",

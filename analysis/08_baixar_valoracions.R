@@ -13,7 +13,8 @@ sys.source(file.path(privat, "config.R"), envir = cfg)
 gs4_auth(path = file.path(privat, "clau_google.json"))
 
 # Tot com a text, per evitar problemes amb el format de nombres
-vals <- read_sheet(cfg$FULL_ID, col_types = "c")
+vals <- read_sheet(cfg$FULL_ID, col_types = "c") |>
+  rename_with(~ sub("^mirall", "twin", .x))   # capçaleres antigues del full (mirall_id...)
 
 desti <- "analysis/valoracions/valoracions.csv"
 if (file.exists(desti)) {

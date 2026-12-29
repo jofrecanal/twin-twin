@@ -1,6 +1,6 @@
 import duckdb
 
-con = duckdb.connect("data/miralls.duckdb")
+con = duckdb.connect("data/twintwin.duckdb")
 con.execute("""
     CREATE OR REPLACE TABLE prova AS
     SELECT 'NBA' AS lliga, 48 AS minuts_partit
@@ -8,4 +8,4 @@ con.execute("""
     UNION ALL SELECT 'ACB', 40
 """)
 con.close()
-print("Taula creada a data/miralls.duckdb")
+print("Taula creada a data/twintwin.duckdb")

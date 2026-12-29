@@ -23,7 +23,7 @@ import requests
 BASE = "https://api-live.euroleague.net/v3/competitions/E/statistics"
 HEADERS = {
     "Accept": "application/json",
-    "User-Agent": "projecte-miralls (projecte personal, no comercial)",
+    "User-Agent": "twin-twin (projecte personal, no comercial)",
 }
 PAUSA = 3  # segons entre peticions
 

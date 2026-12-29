@@ -9,7 +9,7 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
-CAP = {"User-Agent": "ProjecteMiralls/0.1 (projecte personal no comercial)"}
+CAP = {"User-Agent": "TwinTwin/0.1 (projecte personal no comercial)"}
 BASE = "https://acb.com/es/liga/jugadores"
 CARPETA_RAW = Path("data/raw/acb/jugadors")
 

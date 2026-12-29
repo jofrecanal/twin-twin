@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 
-CAP = {"User-Agent": "ProjecteMiralls/0.1 (projecte personal no comercial)",
+CAP = {"User-Agent": "TwinTwin/0.1 (projecte personal no comercial)",
        "Accept": "text/html,application/json"}
 PAUSA = 3
 TEMPORADA = "2025-26"

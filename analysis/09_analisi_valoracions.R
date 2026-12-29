@@ -1,5 +1,5 @@
 # 09_analisi_valoracions.R
-# Primera anàlisi de les valoracions dels miralls (D27).
+# Primera anàlisi de les valoracions dels twins (D27).
 # Només llegeix: analysis/valoracions/valoracions.csv i DuckDB en mode lectura.
 
 library(readr)
@@ -30,8 +30,8 @@ resum <- function(df, ...) {
     mutate(across(bo:puntuacio, ~ round(100 * .x)))
 }
 
-cat("\n== Duplicats (mateixa persona, jugador i mirall) ==\n")
-dup <- vals |> count(valorador, jugador_id, mirall_id) |> filter(n > 1)
+cat("\n== Duplicats (mateixa persona, jugador i twin) ==\n")
+dup <- vals |> count(valorador, jugador_id, twin_id) |> filter(n > 1)
 cat(nrow(dup), "duplicats\n")
 
 cat("\n== Global (%) ==\n");            print(resum(vals))
@@ -45,23 +45,23 @@ print(cor.test(vals$rang, vals$punts, method = "spearman", exact = FALSE))
 cat("\n== Jugadors valorats ==\n")
 cat(n_distinct(vals$jugador_id), "jugadors diferents\n")
 
-cat("\n== Acord entre valoradors (miralls valorats per tots dos) ==\n")
+cat("\n== Acord entre valoradors (twins valorats per tots dos) ==\n")
 comuns <- vals |>
-  select(valorador, jugador_id, mirall_id, valoracio) |>
+  select(valorador, jugador_id, twin_id, valoracio) |>
   pivot_wider(names_from = valorador, values_from = valoracio) |>
   drop_na()
-cat(nrow(comuns), "miralls en comú\n")
+cat(nrow(comuns), "twins en comú\n")
 if (nrow(comuns) > 0) print(table(comuns[[3]], comuns[[4]],
                                   dnn = names(comuns)[3:4]))
 
 cat("\n== Comentaris ==\n")
 cat(sum(!is.na(vals$comentari)), "comentaris;",
     sum(!is.na(vals$comentari) & vals$valoracio == "Dolent"),
-    "en miralls dolents\n")
+    "en twins dolents\n")
 
 cat("\n== Columnes de DuckDB per a la part 2 ==\n")
-con <- dbConnect(duckdb(), "data/miralls.duckdb", read_only = TRUE)
-for (t in c("miralls", "dimensions")) {
+con <- dbConnect(duckdb(), "data/twintwin.duckdb", read_only = TRUE)
+for (t in c("twins", "dimensions")) {
   cat("\n", t, ":\n", sep = "")
   print(dbGetQuery(con, paste("DESCRIBE", t))$column_name)
 }

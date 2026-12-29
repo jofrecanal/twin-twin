@@ -3,8 +3,8 @@ project:
   output-dir: _book
 
 book:
-  title: "Projecte Miralls"
-  subtitle: "Qui és el mirall d'un jugador a una altra lliga?"
+  title: "Twin Twin"
+  subtitle: "Qui és el twin d'un jugador a una altra lliga?"
   author: "Jofre Canal Ferrer"
   date: last-modified
   chapters:
@@ -12,7 +12,7 @@ book:
     - 01-don-surt-la-idea.qmd
     - 02-aconseguir-les-dades.qmd
     - 03-comparar-lligues.qmd
-    - 04-com-es-busca-un-mirall.qmd
+    - 04-com-es-busca-un-twin.qmd
 
 lang: ca
 

@@ -18,7 +18,7 @@ execute:
 #| label: configuracio
 #| include: false
 # El document es genera des d'analysis/: fem servir la biblioteca de renv del projecte
-# i treballem des de l'arrel, on hi ha data/miralls.duckdb.
+# i treballem des de l'arrel, on hi ha data/twintwin.duckdb.
 .libPaths(c(Sys.glob("../renv/library/*/R-*/*"), .libPaths()))
 knitr::opts_knit$set(root.dir = "..")
 ```
@@ -29,7 +29,7 @@ knitr::opts_knit$set(root.dir = "..")
 library(tidyverse)
 library(DBI)
 
-con <- dbConnect(duckdb::duckdb(), "data/miralls.duckdb", read_only = TRUE)
+con <- dbConnect(duckdb::duckdb(), "data/twintwin.duckdb", read_only = TRUE)
 equips <- dbGetQuery(con, "SELECT * FROM totals_equip WHERE lliga IN ('ACB', 'EUROLIGA')")
 per100 <- dbGetQuery(con, "SELECT * FROM per100")
 vz <- dbGetQuery(con, "SELECT * FROM variables_z")
@@ -136,7 +136,7 @@ vz |>
 
 ## Relacions entre variables d'estil
 
-Algunes variables van juntes, com el rebot ofensiu, el rebot defensiu i els taps, que defineixen els interiors. Això justifica dues decisions del motor de miralls: que cada dimensió pesi el mateix i que la distància es calculi amb Mahalanobis o amb components principals (PT3).
+Algunes variables van juntes, com el rebot ofensiu, el rebot defensiu i els taps, que defineixen els interiors. Això justifica dues decisions del motor de twins: que cada dimensió pesi el mateix i que la distància es calculi amb Mahalanobis o amb components principals (PT3).
 
 ```{r}
 #| label: fig-correlacions

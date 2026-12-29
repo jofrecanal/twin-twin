@@ -1,12 +1,12 @@
-# analysis/06_miralls.R
-# PT3 · Motor de miralls (D3, D22, D24, D25, D26, D28)
+# analysis/06_twins.R
+# PT3 · Motor de twins (D3, D22, D24, D25, D26, D28)
 # - Distància euclidiana ponderada sobre els z-scores: cada dimensió pesa igual (D24).
 # - Distància total = 80% estil + 20% nivell (D3).
 # - Filtre de posició i alçada (D26): fora exterior <-> interior; alçada a ±7 cm
 #   (s'amplia de 5 en 5 cm si queden menys de N_TOP + 1 candidats).
 # - Comparació amb Mahalanobis i PCA (només estil): coincidència del top 3.
 # - Validació: els jugadors que juguen ACB i Euroliga s'haurien de trobar a si mateixos.
-# - Resultat: taula `miralls` a DuckDB (top 3 en totes dues direccions, sense el mateix jugador).
+# - Resultat: taula `twins` a DuckDB (top 3 en totes dues direccions, sense el mateix jugador).
 
 library(DBI)
 library(dplyr)
@@ -21,7 +21,7 @@ N_TOP        <- 3
 MARGE_ALCADA <- 7     # cm (D26)
 MARGE_ALER_INT <- 4   # cm: aler <-> interior (D28)
 
-con <- dbConnect(duckdb::duckdb(), "data/miralls.duckdb")
+con <- dbConnect(duckdb::duckdb(), "data/twintwin.duckdb")
 
 dims <- dbGetQuery(con, "SELECT * FROM dimensions")
 vz   <- dbGetQuery(con, "SELECT * FROM variables_z WHERE temporada = ?",
@@ -110,7 +110,7 @@ fora_top3 <- function(D, P) {
 cat("\n== Filtre de posició i alçada (D26) ==\n")
 cat(sprintf("Parells permesos: %.0f%%\n", 100 * mean(permes)))
 cat(sprintf("Jugadors amb marge ampliat: %d de l'ACB i %d de l'Euroliga\n", curts_f0, curts_c0))
-cat(sprintf("Miralls del top 3 sense filtre que el filtre exclou: %.1f%%\n",
+cat(sprintf("Twins del top 3 sense filtre que el filtre exclou: %.1f%%\n",
             100 * fora_top3(d_total, permes)))
 
 # 4. Mètodes de comparació (només estil) ----------------------------------------
@@ -228,53 +228,53 @@ print(tibble(metode = c("mahalanobis", "pca"),
              coincidencia = round(c(coincidencia(d_estil, d_mahal),
                                     coincidencia(d_estil, d_pca)), 2)))
 
-# 8. Taula de miralls amb el filtre (sense el mateix jugador) -------------------
-taula_miralls <- function(D, De, Dn, excloure) {
+# 8. Taula de twins amb el filtre (sense el mateix jugador) -------------------
+taula_twins <- function(D, De, Dn, excloure) {
   map_dfr(rownames(D), function(id) {
     d    <- D[id, ]
     d    <- d[!names(d) %in% excloure$desti_id[excloure$origen_id == id]]
     top  <- names(sort(d))[1:N_TOP]
-    tibble(jugador_id = id, rang = seq_len(N_TOP), mirall_id = top,
+    tibble(jugador_id = id, rang = seq_len(N_TOP), twin_id = top,
            d_total = unname(d[top]), d_estil = unname(De[id, top]),
            d_nivell = unname(Dn[id, top]))
   })
 }
-m_ae <- taula_miralls(d_total_f, d_estil, d_nivell,
+m_ae <- taula_twins(d_total_f, d_estil, d_nivell,
                       parells |> transmute(origen_id = acb_id, desti_id = eur_id))
-m_ea <- taula_miralls(t(d_total_f_ea), t(d_estil), t(d_nivell),
+m_ea <- taula_twins(t(d_total_f_ea), t(d_estil), t(d_nivell),
                       parells |> transmute(origen_id = eur_id, desti_id = acb_id))
 
 info <- jug |> select(jugador_id, nom, lliga, equips, posicio, alcada_cm)
-miralls <- bind_rows(m_ae, m_ea) |>
+twins <- bind_rows(m_ae, m_ea) |>
   left_join(info, by = "jugador_id") |>
-  left_join(info |> rename(mirall_id = jugador_id, mirall_nom = nom, mirall_lliga = lliga,
-                           mirall_equips = equips, mirall_posicio = posicio,
-                           mirall_alcada_cm = alcada_cm),
-            by = "mirall_id") |>
+  left_join(info |> rename(twin_id = jugador_id, twin_nom = nom, twin_lliga = lliga,
+                           twin_equips = equips, twin_posicio = posicio,
+                           twin_alcada_cm = alcada_cm),
+            by = "twin_id") |>
   mutate(temporada = TEMPORADA, metode = "euclidiana_ponderada_filtre") |>
   relocate(jugador_id, nom, lliga, equips, posicio, alcada_cm, rang,
-           mirall_id, mirall_nom, mirall_lliga, mirall_equips, mirall_posicio, mirall_alcada_cm)
+           twin_id, twin_nom, twin_lliga, twin_equips, twin_posicio, twin_alcada_cm)
 
-if (any(!is.finite(miralls$d_total))) warning("Hi ha miralls amb distància infinita")
-dbWriteTable(con, "miralls", miralls, overwrite = TRUE)
+if (any(!is.finite(twins$d_total))) warning("Hi ha twins amb distància infinita")
+dbWriteTable(con, "twins", twins, overwrite = TRUE)
 # Jugadors que juguen totes dues competicions, per al traductor (PT4, D29)
 dbWriteTable(con, "parells", parells, overwrite = TRUE)
-cat(sprintf("\n== Taula miralls: %d files (%d jugadors) ==\n",
-            nrow(miralls), n_distinct(miralls$jugador_id)))
+cat(sprintf("\n== Taula twins: %d files (%d jugadors) ==\n",
+            nrow(twins), n_distinct(twins$jugador_id)))
 
-cat("\n== Distància total del primer mirall ==\n")
-print(summary(miralls$d_total[miralls$rang == 1]))
+cat("\n== Distància total del primer twin ==\n")
+print(summary(twins$d_total[twins$rang == 1]))
 
 # 9. Exemples: els 3 jugadors amb més usage de cada lliga -----------------------
-veure_miralls <- function(patro) {
-  miralls |>
+veure_twins <- function(patro) {
+  twins |>
     filter(str_detect(nom, fixed(patro, ignore_case = TRUE))) |>
-    select(nom, posicio, alcada_cm, rang, mirall_nom, mirall_posicio, mirall_alcada_cm,
+    select(nom, posicio, alcada_cm, rang, twin_nom, twin_posicio, twin_alcada_cm,
            d_total, d_estil, d_nivell) |>
     mutate(across(starts_with("d_"), ~ round(.x, 2))) |> as.data.frame()
 }
 cat("\n== Exemples ==\n")
 jug |> group_by(lliga) |> slice_max(usg, n = 3) |> pull(nom) |>
-  walk(~ print(veure_miralls(.x)))
+  walk(~ print(veure_twins(.x)))
 
 dbDisconnect(con, shutdown = TRUE)

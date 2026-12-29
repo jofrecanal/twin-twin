@@ -1,4 +1,4 @@
-con <- dbConnect(duckdb::duckdb(), "data/miralls.duckdb")---
+---
 title: "PT4 · Traductor MVP: ACB ↔ Euroliga 2025-26"
 subtitle: "Com es tradueixen les estadístiques d'un jugador entre lligues"
 author: "Jofre Canal Ferrer"
@@ -27,7 +27,7 @@ knitr::opts_knit$set(root.dir = "..")
 library(tidyverse)
 library(DBI)
 
-con <- dbConnect(duckdb::duckdb(), "data/miralls.duckdb", read_only = TRUE)
+con <- dbConnect(duckdb::duckdb(), "data/twintwin.duckdb", read_only = TRUE)
 p100    <- dbGetQuery(con, "SELECT * FROM per100")
 vz      <- dbGetQuery(con, "SELECT jugador_id, t2_pct_eb, t3_pct_eb, tl_pct_eb FROM variables_z")
 parells <- dbGetQuery(con, "SELECT acb_id, eur_id, nom_acb FROM parells")

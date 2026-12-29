@@ -16,7 +16,7 @@ library(dplyr)
 library(tidyr)
 library(purrr)
 
-con <- dbConnect(duckdb::duckdb(), "data/miralls.duckdb")
+con <- dbConnect(duckdb::duckdb(), "data/twintwin.duckdb")
 p100    <- dbGetQuery(con, "SELECT * FROM per100")
 vz      <- dbGetQuery(con, "SELECT jugador_id, t2_pct_eb, t3_pct_eb, tl_pct_eb FROM variables_z")
 parells <- dbGetQuery(con, "SELECT acb_id, eur_id, nom_acb FROM parells")
