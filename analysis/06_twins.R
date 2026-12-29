@@ -1,10 +1,10 @@
 # analysis/06_twins.R
-# PT5 · Twin engine v3, all seasons (D3, D24, D26, D28, D34, D36, D37, D38, D39)
+# PT5 · Twin engine v4, all seasons (D3, D24, D26, D28, D36-D39, D41)
 # - The unit is the player-season (D37): Hezonja 2023-24 and Hezonja 2024-25 are two units.
 # - Twins come from the other league and from any season. A player is never his own twin,
 #   in any season, and each twin appears once per list, at his closest season.
 # - Weighted Euclidean distance on the z-scores: every dimension weighs the same (D24).
-# - Total distance = 80% style + 20% level (D3).
+# - Total distance = 80% style + 20% level (D3). v4 = v3 + PIR per game in the level (D41).
 # - Position and height filter (D26, D28): no guard <-> big pairs; height within 7 cm
 #   (widened 5 cm at a time if a unit has too few candidates); forward <-> big within 4 cm.
 # - Same player across leagues: `emparellament` table (D36, extract/emparellar_jugadors.py).
@@ -152,7 +152,7 @@ twins <- bind_rows(
   left_join(info |> rename_with(~ paste0("twin_", .x)), by = "twin_unitat_id") |>
   rename(twin_id = twin_jugador_id) |>
   mutate(similitud = similitud(d_total),
-         metode = "v3_totes_temporades") |>
+         metode = "v4_totes_temporades") |>
   (\(t) {   # never himself, and never the same twin twice in a list
     stopifnot(!any(t$persona_id == t$twin_persona_id),
               !anyDuplicated(t[c("unitat_id", "twin_persona_id")]))

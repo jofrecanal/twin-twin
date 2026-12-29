@@ -5,6 +5,7 @@ Taules:
   - totals_equip (totals de l'equip i dels seus rivals, per al PT2). Euroliga amb rivals;
     ACB sense rivals, perquè la web no els publica (columnes rival_* buides, D18)
 L'NBA es manté a la base de dades però queda fora de la v1 (D16); només n'hi ha la 2025-26.
+PIR / valoració oficial de cada lliga a la columna `valoracio` (total de temporada, D41).
 PT4 (D35): carrega totes les temporades que tinguin fitxers a data/raw (2016-17 a 2025-26).
 Ús: python extract/carregar_duckdb.py
 """
@@ -81,6 +82,7 @@ def construeix(TEMPORADA):
         "assist": acb["assists"], "robatoris": acb["steals"], "perdues": acb["turnovers"],
         "taps": acb["blocks"], "faltes": acb["personalFouls"],
         "faltes_reb": acb["foulsReceived"],  # D26
+        "valoracio": acb["rating"],  # D41
     })
     # Euroliga: els jugadors traspassats surten en una sola fila amb els equips units ("MUN;PAR")
     est_eur = pd.concat([
@@ -90,11 +92,13 @@ def construeix(TEMPORADA):
             "lliga": "EUROLIGA", "temporada": TEMPORADA, "fase": "regular",
         }),
         stats_euroliga(eur),
+        pd.DataFrame({"valoracio": eur["pir"]}),  # D41
     ], axis=1)
 
     est = pd.concat([x for x in (est_nba, est_acb, est_eur) if x is not None], ignore_index=True)
     est[COMPTADORS] = est[COMPTADORS].astype(int)
     est["faltes_reb"] = est["faltes_reb"].astype("Int64")  # D26
+    est["valoracio"] = est["valoracio"].astype("Int64")  # D41 (buida a l'NBA)
     est["diversos_equips"] = est["equip_id"].str.contains(";")
     sense_partits = (est["partits"] == 0).sum()
     est = est[est["partits"] > 0]
@@ -169,6 +173,8 @@ for lliga in ["NBA", "ACB", "EUROLIGA"]:
 dup = est.duplicated(["jugador_id", "equip_id", "temporada"]).sum()
 print(f"Files duplicades (jugador, equip, temporada): {dup}")
 print(f"Euroliga: jugadors amb diversos equips en una sola fila -> {est['diversos_equips'].sum()}")
+
+print(f"ACB i Euroliga: files sense valoració -> {est.loc[est['lliga'] != 'NBA', 'valoracio'].isna().sum()}")
 
 # Minuts dels jugadors = 5 x minuts de l'equip (només equips sense traspassos)
 for tp in sorted(est["temporada"].unique()):

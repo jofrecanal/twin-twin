@@ -67,7 +67,7 @@ files <- jug |>
 # --- 3. Una fila per jugador i temporada (a l'ACB, els traspassats tenen dues files) ---
 comptadors <- c("partits", "minuts", "punts", "t2_anot", "t2_int", "t3_anot", "t3_int",
                 "tl_anot", "tl_int", "reb_of", "reb_def", "assist", "robatoris", "perdues",
-                "taps", "faltes", "faltes_reb", "fga", "fgm", "poss_pista", "poss_pista_047", "fg_comp",
+                "taps", "faltes", "faltes_reb", "valoracio", "fga", "fgm", "poss_pista", "poss_pista_047", "fg_comp",
                 "reb_of_disp", "reb_def_disp", "acaba_equip", "t2_rival")
 
 # Minuts possibles (D22): partits del seu equip × 40 (PT4: abans, 34 i 38 partits fixos de la 2025-26)
@@ -93,6 +93,7 @@ per100 <- files |>
     stl_pct = 100 * robatoris / poss_pista,   # possessions del rival ≈ pròpies (D18)
     blk_pct = 100 * taps / t2_rival,          # NA a l'ACB fins que tinguem els rivals
     ts_pct = 100 * punts / (2 * (fga + 0.44 * tl_int)),
+    valoracio_partit = valoracio / partits,   # PIR per partit (D41)
     pct_minuts = minuts / minuts_possibles,
     supera_llindar = pct_minuts >= 0.15       # D22
   )
