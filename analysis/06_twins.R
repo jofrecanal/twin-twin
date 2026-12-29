@@ -1,8 +1,8 @@
 # analysis/06_twins.R
-# PT5 · Twin engine v3, all seasons (D3, D24, D26, D28, D34, D36, D37)
+# PT5 · Twin engine v3, all seasons (D3, D24, D26, D28, D34, D36, D37, D38)
 # - The unit is the player-season (D37): Hezonja 2023-24 and Hezonja 2024-25 are two units.
 # - Twins come from the other league and from any season. A player is never his own twin,
-#   in any season.
+#   in any season, and each twin appears once per list, at his closest season.
 # - Weighted Euclidean distance on the z-scores: every dimension weighs the same (D24).
 # - Total distance = 80% style + 20% level (D3).
 # - Position and height filter (D26, D28): no guard <-> big pairs; height within 7 cm
@@ -80,15 +80,20 @@ filtre <- function(marge) !ext_int & (is.na(H) | H <= marge) &
 mateixa_persona   <- outer(acb$persona_id, eur$persona_id, "==")   # never twins (D37)
 mateixa_temporada <- outer(acb$temporada, eur$temporada, "==")
 
+# Different people (not seasons) available to each row of P; `persones` = person of each column
+n_persones <- function(P, persones) colSums(rowsum(t(P) + 0, persones) > 0)
+curts_ae <- function(P) n_persones(P & !mateixa_persona, eur$persona_id) < N_DESAR
+curts_ea <- function(P) n_persones(t(P & !mateixa_persona), acb$persona_id) < N_DESAR
+
 # Each direction widens the margin only for its own units
 base      <- filtre(MARGE_ALCADA)
 permes_ae <- base
 permes_ea <- base
-curts_f0  <- sum(rowSums(base & !mateixa_persona) < N_DESAR)
-curts_c0  <- sum(colSums(base & !mateixa_persona) < N_DESAR)
+curts_f0  <- sum(curts_ae(base))
+curts_c0  <- sum(curts_ea(base))
 for (marge in seq(MARGE_ALCADA + 5, 60, by = 5)) {
-  curts_f <- rowSums(permes_ae & !mateixa_persona) < N_DESAR
-  curts_c <- colSums(permes_ea & !mateixa_persona) < N_DESAR
+  curts_f <- curts_ae(permes_ae)
+  curts_c <- curts_ea(permes_ea)
   if (!any(curts_f) && !any(curts_c)) break
   nou <- filtre(marge)
   permes_ae[curts_f, ] <- nou[curts_f, ]
@@ -97,7 +102,7 @@ for (marge in seq(MARGE_ALCADA + 5, 60, by = 5)) {
 cat(sprintf("\n== Filter ==\nAllowed pairs: %.0f%%. Units with a wider margin: %d ACB, %d EuroLeague\n",
             100 * mean(base), curts_f0, curts_c0))
 
-# 5. Similarity percentage (PROVISIONAL, to be decided in PT5) --------------------
+# 5. Similarity percentage (D38) -------------------------------------------------
 # 100% = identical; 50% = the median pair among those that pass the filter; minimum 0%
 D_TIPICA  <- median(d_total[base & !mateixa_persona])
 similitud <- function(d) pmax(0, 100 - 50 * d / D_TIPICA)
@@ -127,10 +132,12 @@ cat("\n== Validation: do players find themselves? ==\n")
 print(validacio |> mutate(across(c(top1, top3), ~ round(.x, 2))))
 
 # 7. Twins table -----------------------------------------------------------------
-taula_twins <- function(D, De, Dn, P) {
+# `persones` = person of each column of D; only his closest season is kept (D37)
+taula_twins <- function(D, De, Dn, P, persones) {
   map_dfr(seq_len(nrow(D)), function(i) {
     ok  <- which(P[i, ])
-    top <- ok[order(D[i, ok])][seq_len(min(N_DESAR, length(ok)))]
+    ok  <- ok[order(D[i, ok])]
+    top <- head(ok[!duplicated(persones[ok])], N_DESAR)
     tibble(unitat_id = rownames(D)[i], rang = seq_along(top), twin_unitat_id = colnames(D)[top],
            d_total = unname(D[i, top]), d_estil = unname(De[i, top]),
            d_nivell = unname(Dn[i, top]))
@@ -139,14 +146,18 @@ taula_twins <- function(D, De, Dn, P) {
 info <- jug |> select(unitat_id, jugador_id, persona_id, nom, lliga, temporada, equips,
                       posicio, alcada_cm)
 twins <- bind_rows(
-  taula_twins(d_total, d_estil, d_nivell, permes_ae & !mateixa_persona),
-  taula_twins(t(d_total), t(d_estil), t(d_nivell), t(permes_ea & !mateixa_persona))) |>
+  taula_twins(d_total, d_estil, d_nivell, permes_ae & !mateixa_persona, eur$persona_id),
+  taula_twins(t(d_total), t(d_estil), t(d_nivell), t(permes_ea & !mateixa_persona), acb$persona_id)) |>
   left_join(info, by = "unitat_id") |>
   left_join(info |> rename_with(~ paste0("twin_", .x)), by = "twin_unitat_id") |>
   rename(twin_id = twin_jugador_id) |>
   mutate(similitud = similitud(d_total),
          metode = "v3_totes_temporades") |>
-  (\(t) { stopifnot(!any(t$persona_id == t$twin_persona_id)); t })() |>
+  (\(t) {   # never himself, and never the same twin twice in a list
+    stopifnot(!any(t$persona_id == t$twin_persona_id),
+              !anyDuplicated(t[c("unitat_id", "twin_persona_id")]))
+    t
+  })() |>
   select(jugador_id, nom, lliga, temporada, equips, posicio, alcada_cm, rang,
          twin_id, twin_nom, twin_lliga, twin_temporada, twin_equips, twin_posicio,
          twin_alcada_cm, similitud, d_total, d_estil, d_nivell, metode)
