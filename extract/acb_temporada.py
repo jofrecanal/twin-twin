@@ -1,10 +1,11 @@
 """
-PT1 · Extractor de l'ACB per a una temporada (totals exactes).
+PT1/PT4 · Extractor de l'ACB per a una temporada (totals exactes).
 Cada pàgina d'equip porta dins un JSON amb 'totals', 'averages' i 'per40'
 per jugador. Llegim els totals.
-Ús: python extract/acb_temporada.py             (descarrega les 18 pàgines)
-    python extract/acb_temporada.py --del-disc  (rellegeix els HTML ja guardats, sense peticions)
-editionId=90 -> 2025-26 · phaseId=107 -> Liga Regular
+Els equips de cada temporada surten de data/raw/acb/clubs_acb.csv (extract/acb_clubs.py, D35).
+Ús: python extract/acb_temporada.py 2016             (2016 = temporada 2016-17; descarrega)
+    python extract/acb_temporada.py 2016 --del-disc  (rellegeix els HTML ja guardats, sense peticions)
+editionId = any d'inici - 1935 (2016 -> 81 ... 2025 -> 90) · phaseId=107 -> Liga Regular
 
 Si un jugador té dues etapes al mateix equip (dues llicències), la pàgina el mostra
 dues vegades: se sumen els totals de les dues etapes (PT2, 13 nov 2026).
@@ -20,18 +21,15 @@ import pandas as pd
 import requests
 
 CAP = {"User-Agent": "TwinTwin/0.1 (projecte personal no comercial)"}
-EDICIO, FASE, TEMPORADA = 90, 107, "2025-26"
+FASE = 107
 CARPETA_RAW = Path("data/raw/acb")
+ANY_INICI = int(next((a for a in sys.argv[1:] if a.isdigit()), 2025))
+EDICIO = ANY_INICI - 1935
+TEMPORADA = f"{ANY_INICI}-{str(ANY_INICI + 1)[-2:]}"
 CARPETA_EQUIPS = CARPETA_RAW / f"equips_{TEMPORADA}"
 
-EQUIPS = [
-    "asisa-joventut-8", "barca-2", "casademont-zaragoza-16", "fiatc-girona-591",
-    "ilerna-lleida-658", "kidsandus-manresa-10", "kosner-baskonia-3",
-    "la-laguna-tenerife-28", "morabanc-andorra-22", "real-madrid-9",
-    "recoletas-salud-san-pablo-burgos-549", "rio-breogan-25", "surne-bilbao-4",
-    "ucam-murcia-12", "unicaja-14", "valencia-basket-13",
-    "dreamland-gran-canaria-5", "coviran-granada-592",
-]
+_clubs = pd.read_csv(CARPETA_RAW / "clubs_acb.csv")
+EQUIPS = sorted(_clubs.loc[_clubs["edition_id"] == EDICIO, "slug"])
 
 TROSSOS = re.compile(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)')
 PERCENTATGES = {"twoPointersPercentage": ("twoPointersMade", "twoPointersAttempted"),
@@ -65,7 +63,9 @@ def llegir_jugadors(html, slug):
             obj, _ = lector.raw_decode(txt, pos)
             if "totals" in obj:
                 p, tot = obj["player"], obj["totals"]
-                clau = (p["id"], json.dumps(tot, sort_keys=True))
+                # Mateixa etapa repetida a la pàgina = mateixos partits i punts; els minuts poden
+                # variar una mica entre còpies (Toney Douglas, Estudiantes 2019-20) (PT4)
+                clau = (p["id"], tot.get("numGames"), tot.get("points"))
                 if clau not in vistos:
                     vistos.add(clau)
                     if p["id"] not in jugadors:
@@ -89,6 +89,7 @@ def llegir_jugadors(html, slug):
 
 def main():
     del_disc = "--del-disc" in sys.argv
+    print(f"ACB {TEMPORADA} (editionId={EDICIO}): {len(EQUIPS)} equips")
     totes = []
     for i, slug in enumerate(EQUIPS, 1):
         if del_disc:
@@ -97,7 +98,8 @@ def main():
             html = descarrega_equip(slug)
             time.sleep(3)  # norma del projecte: peticions lentes i respectuoses
         files = llegir_jugadors(html, slug)
-        print(f"[{i:>2}/{len(EQUIPS)}] {slug:<40} {len(files):>3} jugadors")
+        avis = "   <- ATENCIÓ: cap jugador" if not files else ""
+        print(f"[{i:>2}/{len(EQUIPS)}] {slug:<40} {len(files):>3} jugadors{avis}")
         totes.extend(files)
 
     df = pd.DataFrame(totes)
