@@ -32,7 +32,13 @@ function dimension(d, sim, me, tw) {
     `<div class="legend"><span><span class="key-dot"></span>${esc(me.surname)} ${me.season}</span><span><span class="key-ring"></span>${esc(tw.surname)} ${tw.season}</span></div>${stats}`);
 }
 
-function card(i) {
+function hero(i) {
+  const me = unit(i);
+  return `<div class="hero"><h1><span class="first">${esc(me.first)}</span><span class="surname${/[^ -~]/.test(me.surname) ? " accented" : ""}">${esc(me.surname)}</span></h1>
+    <div class="hero-team">${jersey(me, 96)}<div><span class="season">${me.season}</span><span class="league">${LEAGUES[me.league]}<br>${esc(me.team[0])}</span></div></div></div>`;
+}
+
+function twinList(i) {
   const me = unit(i), list = DATA.twins[i], best = Math.max(...list.map((t) => t[1]));
   const tied = list.filter((t) => t[1] === best).length > 1;
   const twins = list.map(([k, sim, dims]) => {
@@ -41,25 +47,31 @@ function card(i) {
       `${jersey(tw, top ? 52 : 42)}<span class="twin-text">${top ? `<span class="tag">${tied ? "Tied for closest twin" : "Closest twin"}</span>` : ""}<span class="twin-name">${esc(DATA.people[tw.person][0])}</span><span class="twin-team">${tw.season}, ${esc(tw.team[0])}</span></span><span class="twin-pct">${sim}%</span>`,
       DATA.dimensions.map((d, j) => dimension(d, dims[j], me, tw)).join(""));
   }).join("");
-  return `<div class="hero"><h1><span class="first">${esc(me.first)}</span><span class="surname${/[^ -~]/.test(me.surname) ? " accented" : ""}">${esc(me.surname)}</span></h1>
-    <div class="hero-team">${jersey(me, 96)}<div><span class="season">${me.season}</span><span class="league">${LEAGUES[me.league]}<br>${esc(me.team[0])}</span></div></div></div>
-    <h2>Who played like that in the ${LEAGUES[1 - me.league]}?<span class="hint">Tap a twin to see why.</span></h2>${twins}
+  return `<h2>Who played like that in the ${LEAGUES[1 - me.league]}?<span class="hint">Tap a twin to see why.</span></h2>${twins}
     <div class="foot">100% is identical, 50% is a typical pair of players.<br>Data: acb.com and Euroleague, regular seasons 2016-17 to 2025-26.</div>`;
 }
 
+// Two steps: the league, then one of his seasons there
 function seasons(i) {
-  const p = DATA.units[i][1], mine = seasonsOf[p], name = esc(DATA.people[p][0]);
-  const rows = LEAGUES.map((l, k) => {
-    const m = mine.filter((x) => DATA.units[x][4] === k);
-    return m.length ? `<div class="seasons-row" role="group" aria-label="${l} seasons"><span class="seasons-league">${l}</span><div class="seasons-list">${m.map((x) => `<button type="button" class="tap season-tab" data-unit="${x}" aria-pressed="${x === i}">${DATA.units[x][5]}</button>`).join("")}</div></div>` : "";
+  const u = DATA.units, now = u[i], mine = seasonsOf[now[1]], name = esc(DATA.people[now[1]][0]), one = mine.length === 1;
+  const choice = (cls, k, label, on) => `<button type="button" class="tap choice ${cls}" data-unit="${k}" aria-pressed="${on}">${label}</button>`;
+  // A league button opens the same season there or, if he has none, the latest one
+  const leagues = LEAGUES.map((l, k) => {
+    const m = mine.filter((x) => u[x][4] === k), same = m.find((x) => u[x][5] === now[5]);
+    return m.length ? choice("league-tab", same === undefined ? m[0] : same, l, k === now[4]) : "";
   }).join("");
-  return `<div class="seasons"><p class="seasons-title">${mine.length === 1 ? `You can see ${name}\u2019s twins for this season:` : `Choose a season to see ${name}\u2019s twins:`}</p>${rows}<p class="seasons-note">Seasons when he played very little are not included.</p></div>`;
+  const list = mine.filter((x) => u[x][4] === now[4]).map((x) => choice("season-tab", x, u[x][5], x === i)).join("");
+  return `<div class="seasons"><p class="seasons-title">${one ? "You can see" : "Choose when to see"} ${name}\u2019s twins${one ? " for this season:" : ":"}</p>
+    <div class="step" role="group" aria-label="League"><span class="step-name">League</span><div class="leagues">${leagues}</div></div>
+    <div class="step" role="group" aria-label="Season"><span class="step-name">Season</span><div class="seasons-list">${list}</div></div>
+    <p class="seasons-note">Seasons when he played very little are not included.</p></div>`;
 }
 
 function show(i) {
   current = i;
   $id("seasons").innerHTML = seasons(i);
-  $id("card").innerHTML = card(i);
+  $id("hero").innerHTML = hero(i);
+  $id("twins").innerHTML = twinList(i);
   $id("person").value = DATA.people[DATA.units[i][1]][0];
   try { history.replaceState(null, "", "#" + DATA.units[i][0]); } catch (e) { /* some browsers refuse it in local files */ }
   fitSurname();
@@ -81,15 +93,15 @@ function toggle(box, open) {
   if (!open) box.querySelectorAll(".fold.open").forEach((x) => toggle(x, false));
 }
 document.addEventListener("click", (e) => {
-  const b = e.target.closest(".fold-button"), tab = e.target.closest(".season-tab");
+  const b = e.target.closest(".fold-button"), tab = e.target.closest(".choice");
   if (b) {
     const box = b.parentElement, open = !box.classList.contains("open");
     box.parentElement.querySelectorAll(":scope > .fold.open").forEach((x) => toggle(x, false));
     toggle(box, open);
   } else if (tab) {
-    const u = tab.dataset.unit;
-    show(+u);
-    document.querySelector(`.season-tab[data-unit="${u}"]`).focus({ preventScroll: true });
+    const kind = tab.classList.contains("league-tab") ? "league-tab" : "season-tab";
+    show(+tab.dataset.unit);
+    document.querySelector(`.${kind}[aria-pressed="true"]`).focus({ preventScroll: true });
   }
 });
 

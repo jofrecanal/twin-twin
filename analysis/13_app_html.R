@@ -64,11 +64,12 @@ html <- c(
   paste0('<link rel="stylesheet" href="', fonts, '">'),
   "<style>", read_text("app/twintwin/www/style.css"), read_text("app/html/search.css"), "</style>",
   '</head>', '<body>', '<main class="page">',
-  '<div class="search"><label for="person">Find a player</label>',
+  '<div class="side">', '<div class="search"><label for="person">Find a player</label>',
   '<input id="person" type="text" role="combobox" placeholder="Type a name" autocomplete="off" autocorrect="off" spellcheck="false" aria-expanded="false" aria-controls="options" aria-autocomplete="list">',
   '<svg class="chevron" aria-hidden="true" viewBox="0 0 18 18"><path d="M4 7l5 5 5-5"></path></svg>',
   '<ul id="options" role="listbox" aria-label="Players" hidden></ul></div>',
-  '<div id="seasons"></div>', '<div id="card"></div>', '</main>',
+  '<div id="seasons"></div>', '<div id="hero"></div>', '</div>',
+  '<div class="main"><div id="twins"></div></div>', '</main>',
   "<script>", paste0("const DATA = ", json, ";"), read_text("app/html/page.js"), "</script>",
   '</body>', '</html>')
 con <- file("app/html/twin-twin.html", open = "wb")   # always UTF-8, on any computer

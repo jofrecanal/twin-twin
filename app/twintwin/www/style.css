@@ -25,15 +25,18 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .selectize-dropdown .active { background: #E4F8EC; color: var(--ink); }
 .option-teams { font-weight: 400; font-size: 14px; color: var(--muted); }
 
-/* Seasons to choose from */
+/* Two steps: league, then season */
 .seasons { padding-top: 10px; }
 .seasons p { margin: 0; }
 .seasons-title { font-weight: 600; font-size: 16px; line-height: 22px; }
-.seasons-row { margin-top: 12px; }
-.seasons-league { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; line-height: 18px; color: var(--muted); }
+.step { margin-top: 12px; }
+.step-name { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; line-height: 18px; color: var(--muted); }
+.leagues { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .seasons-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
-.season-tab { white-space: nowrap; min-height: 44px; padding: 0; border: 2px solid var(--line); background: #FFF; font-weight: 600; font-size: 15px; cursor: pointer; }
-.season-tab:hover { border-color: var(--ink); }
+.choice { white-space: nowrap; min-height: 44px; padding: 0; border: 2px solid var(--line); background: #FFF; font-weight: 600; font-size: 15px; cursor: pointer; }
+.choice:hover { border-color: var(--ink); }
+.league-tab { font-size: 16px; }
+.league-tab[aria-pressed="true"] { border-color: var(--green); background: #E4F8EC; font-weight: 700; }
 .season-tab[aria-pressed="true"] { border-color: var(--green); background: var(--green); font-weight: 700; }
 .seasons-note { padding-top: 10px; font-size: 13px; line-height: 18px; color: var(--muted); }
 
@@ -89,6 +92,28 @@ h2 { margin: 0; padding: 12px 0 10px; border-top: 6px solid var(--green); font-f
 .dot { top: 4px; width: 12px; height: 12px; margin-left: -6px; background: var(--green-text); }
 .ring { box-sizing: border-box; top: 0; width: 20px; height: 20px; margin-left: -10px; border: 3px solid var(--red); }
 .foot { border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; line-height: 20px; color: var(--muted); }
+
+/* Wide screens: the player on the left (always in sight) and his twins on the right */
+@media (min-width: 900px) {
+  .page { display: grid; grid-template-columns: 384px minmax(0, 1fr); gap: 72px; align-items: start; max-width: 1160px; padding: 36px 40px 48px; }
+  .side { position: sticky; top: 36px; display: flex; flex-direction: column; }
+  .side > * { order: 3; }
+  .side > :first-child { order: 1; }
+  .side > #hero { order: 2; }
+  .hero { padding: 20px 0 14px; }
+  .surname { font-size: 86px; }
+  .first { font-size: 22px; line-height: 26px; }
+  .seasons { padding-top: 16px; border-top: 1px solid var(--line); }
+  h2 { padding: 14px 0 12px; font-size: 28px; line-height: 34px; }
+  .twin > .fold-button { align-items: center; gap: 20px; }
+  .twin .jersey { width: 46px; height: auto; margin: 0 9px; }
+  .twin.top .jersey { width: 64px; margin: 0; }
+  .twin-name { font-size: 24px; }
+  .top .twin-name { font-size: 34px; }
+  .twin-pct { font-size: 42px; }
+  .top .twin-pct { font-size: 76px; }
+  .twin > .fold-body > .fold-inner { margin-left: 84px; }
+}
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

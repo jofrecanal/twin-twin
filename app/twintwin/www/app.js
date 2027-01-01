@@ -9,7 +9,7 @@ document.addEventListener("click", function (e) {
     toggle(box, open);
     return;
   }
-  var tab = e.target.closest(".season-tab");
+  var tab = e.target.closest(".choice");
   if (tab) Shiny.setInputValue("unit", tab.dataset.unit, { priority: "event" });
 });
 
@@ -30,7 +30,7 @@ function fitSurname() {
 window.addEventListener("resize", fitSurname);
 if (document.fonts) document.fonts.ready.then(fitSurname);
 $(document).on("shiny:value", function (e) {
-  if (e.name === "card") setTimeout(function () {
+  if (e.name === "hero") setTimeout(function () {
     fitSurname();
     if (document.fonts) document.fonts.ready.then(fitSurname);
   }, 0);

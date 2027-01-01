@@ -96,21 +96,26 @@ twin_row <- function(t, me, is_top, tied) {
     body = lapply(names(d$sims), function(dim) dimension_row(dim, t[[d$sims[[dim]]]], me, tw)))
 }
 
-card <- function(id) {
+# --- The two halves of the card: the player, and his 7 twins ---
+hero <- function(id) {
+  me <- unit(id)
+  div(class = "hero",
+      h1(span(class = "first", me$first),
+         # Accented capitals (PÉREZ) need more room above
+         span(class = if (grepl("[^ -~]", me$surname, perl = TRUE)) "surname accented" else "surname",
+              me$surname)),
+      div(class = "hero-team", jersey(me, 96),
+          div(span(class = "season", me$season),
+              span(class = "league", me$league, br(), me$team))))
+}
+
+twin_list <- function(id) {
   me <- unit(id)
   tw <- twins[twins$unit == id, ]
   shown <- floor(tw$similarity + 0.5)
   top <- shown == max(shown)          # a tie is the same percentage on screen
   other <- if (me$league == "ACB") "EuroLeague" else "ACB"
   tagList(
-    div(class = "hero",
-        h1(span(class = "first", me$first), 
-           # Accented capitals (PÉREZ) need more room above
-           span(class = if (grepl("[^ -~]", me$surname, perl = TRUE)) "surname accented" else "surname",
-                me$surname)),
-        div(class = "hero-team", jersey(me, 96),
-            div(span(class = "season", me$season),
-                span(class = "league", me$league, br(), me$team)))),
     h2(paste0("Who played like that in the ", other, "?"), span(class = "hint", "Tap a twin to see why.")),
     lapply(seq_len(nrow(tw)), function(i) twin_row(as.list(tw[i, ]), me, top[i], sum(top) > 1)),
     div(class = "foot",
@@ -135,9 +140,12 @@ ui <- function(request) {
       tags$link(rel = "stylesheet", href = version("style.css")),
       tags$script(src = version("app.js"))),
     tags$main(class = "page",
-      selectizeInput("person", "Find a player", choices = NULL, width = "100%"),
-      uiOutput("seasons"),
-      uiOutput("card"))
+      # One column on phones; on wide screens, the player on the left and his twins on the right
+      div(class = "side",
+          selectizeInput("person", "Find a player", choices = NULL, width = "100%"),
+          uiOutput("seasons"),
+          uiOutput("hero")),
+      div(class = "main", uiOutput("twins")))
   )
 }
 
@@ -184,32 +192,46 @@ server <- function(input, output, session) {
     updateQueryString(paste0("?player=", key[1], "&season=", key[2]), mode = "replace")
   })
 
-  # The seasons to choose from, by league. Seasons under 15% of the minutes have no twins (D22)
+  # Two steps: the league, then one of his seasons there. Seasons under 15% of the minutes
+  # have no twins (D22)
   output$seasons <- renderUI({
     req(current())
-    mine <- units[units$person == units[current(), "person"], ]
+    now  <- units[current(), ]
+    mine <- units[units$person == now$person, ]
     mine <- mine[order(mine$season, decreasing = TRUE), ]
-    n <- nrow(mine)
+    leagues <- intersect(c("EuroLeague", "ACB"), mine$league)
+    here <- mine[mine$league == now$league, ]
+    # A league button opens the same season there or, if he has none, the latest one
+    target <- function(l) {
+      m <- mine[mine$league == l, ]
+      if (now$season %in% m$season) m$unit[m$season == now$season] else m$unit[1]
+    }
+    choice <- function(class, id, label, on) tags$button(
+      type = "button", class = paste("tap choice", class), `data-unit` = id,
+      `aria-pressed` = if (on) "true" else "false", label)
     div(class = "seasons",
-      p(class = "seasons-title", if (n == 1) {
-        paste0("You can see ", mine$name[1], "\u2019s twins for this season:")
-      } else {
-        paste0("Choose a season to see ", mine$name[1], "\u2019s twins:")
-      }),
-      lapply(intersect(c("EuroLeague", "ACB"), mine$league), function(l) {
-        m <- mine[mine$league == l, ]
-        div(class = "seasons-row", role = "group", `aria-label` = paste(l, "seasons"),
-            span(class = "seasons-league", l),
-            div(class = "seasons-list", lapply(seq_len(nrow(m)), function(i) tags$button(
-              type = "button", class = "tap season-tab", `data-unit` = m$unit[i],
-              `aria-pressed` = if (m$unit[i] == current()) "true" else "false", m$season[i]))))
-      }),
+      p(class = "seasons-title",
+        paste0(if (nrow(mine) == 1) "You can see " else "Choose when to see ",
+               now$name, "\u2019s twins", if (nrow(mine) == 1) " for this season:" else ":")),
+      div(class = "step", role = "group", `aria-label` = "League",
+          span(class = "step-name", "League"),
+          div(class = "leagues", lapply(leagues, function(l)
+            choice("league-tab", target(l), l, l == now$league)))),
+      div(class = "step", role = "group", `aria-label` = "Season",
+          span(class = "step-name", "Season"),
+          div(class = "seasons-list", lapply(seq_len(nrow(here)), function(i)
+            choice("season-tab", here$unit[i], here$season[i], here$unit[i] == current())))),
       p(class = "seasons-note", "Seasons when he played very little are not included."))
   })
 
-  output$card <- renderUI({
+  output$hero <- renderUI({
     req(current())
-    card(current())
+    hero(current())
+  })
+
+  output$twins <- renderUI({
+    req(current())
+    twin_list(current())
   })
 }
 
