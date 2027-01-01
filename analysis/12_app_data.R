@@ -78,7 +78,22 @@ names_all <- nums |>
   mutate(is_eur = str_starts(jugador_id, "EUR_"),
          first = fix_mc(if_else(is_eur, nice(first_name), first_name)),
          surname = fix_mc(if_else(is_eur, nice(surname), surname))) |>
-  select(jugador_id, first, surname)
+  select(jugador_id, first, surname) |>
+  # Names as people know them, where the ACB writes an initial, a typo or the passport name
+  rows_update(tribble(
+    ~jugador_id,    ~first,       ~surname,
+    "ACB_20211611", "Sasha",      "Vezenkov",
+    "ACB_30000056", "Nemanja",    "Dangubic",
+    "ACB_20212191", "Giannoulis", "Larentzakis",
+    "ACB_20212218", "Michael",    "Eric",
+    "ACB_20212403", "Marcos",     "Knight",
+    "ACB_20212398", "DeAndre",    "Kane",
+    "ACB_30001863", "Yanni",      "Wetzell",
+    "ACB_30001234", "Nigel",      "Hayes-Davis",
+    "ACB_30000047", "Egidijus",   "Mockevicius",
+    "ACB_20213025", "Pierre-Antoine", "Gillet",
+    "ACB_20211703", "O.D.",       "Anosike",
+    "ACB_20209842", "E.J.",       "Rowland"), by = "jugador_id")
 
 # 3. Player-seasons --------------------------------------------------------------
 pct <- function(x) round(100 * rank(x) / length(x))

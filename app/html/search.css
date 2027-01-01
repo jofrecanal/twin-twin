@@ -1,0 +1,12 @@
+/* app/html/search.css · the search box (in Shiny it comes from selectize) */
+[hidden] { display: none !important; }
+.search { position: relative; margin-bottom: 8px; }
+.search label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.search input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 8px 30px 8px 0; border: 0; border-bottom: 3px solid var(--ink); border-radius: 0; background: #FFF; color: var(--ink); font: 600 18px Inter, system-ui, sans-serif; outline: 0; }
+.search input:focus { border-bottom-color: var(--green); }
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.search .chevron { position: absolute; right: 6px; bottom: 18px; pointer-events: none; }
+#options { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; max-height: 320px; margin: 2px 0 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--line); background: #FFF; box-shadow: 0 8px 24px rgba(11,14,12,.12); }
+#options li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 11px 12px; font-weight: 600; cursor: pointer; }
+#options li[aria-selected="true"], #options li[data-n]:hover { background: #E4F8EC; }
+#options .none { font-weight: 400; color: var(--muted); cursor: default; }

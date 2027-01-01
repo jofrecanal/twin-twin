@@ -30,6 +30,7 @@ app/validacio/dades_app.rds
 
 # Public app: data file (made by analysis/12_app_data.R)
 app/twintwin/app_data.rds
+app/html/twin-twin.html
 app/twintwin/rsconnect/
 
 # macOS
