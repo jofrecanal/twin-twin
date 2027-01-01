@@ -3,7 +3,7 @@
 document.addEventListener("click", function (e) {
   var fold = e.target.closest(".fold-button");
   if (fold) {
-    var box = fold.parentElement, open = !box.classList.contains("open");
+    var box = fold.closest(".fold"), open = !box.classList.contains("open");
     // One open block at a time in each list, as in the design
     box.parentElement.querySelectorAll(":scope > .fold.open").forEach(function (x) { toggle(x, false); });
     toggle(box, open);
@@ -15,7 +15,7 @@ document.addEventListener("click", function (e) {
 
 function toggle(box, open) {
   box.classList.toggle("open", open);
-  box.querySelector(":scope > .fold-button").setAttribute("aria-expanded", open);
+  box.querySelector(".fold-button").setAttribute("aria-expanded", open);
   if (!open) box.querySelectorAll(".fold.open").forEach(function (x) { toggle(x, false); });
 }
 

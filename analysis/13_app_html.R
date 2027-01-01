@@ -1,7 +1,7 @@
 # analysis/13_app_html.R
 # PT6 · The app in one HTML file that opens with a double click, without R.
 # It puts together app_data.rds (analysis/12_app_data.R), the look of the Shiny app
-# (app/twintwin/www/style.css, jerseys in app.R) and app/html/page.js + search.css.
+# (app/twintwin/www/style.css and jersey.js, jerseys in app.R) and app/html/page.js + search.css.
 # Writes app/html/twin-twin.html. Not in Git: all the data of the app is inside the file.
 # Run it again whenever 12_app_data.R or the look changes.
 library(jsonlite)
@@ -14,9 +14,9 @@ for (x in c("units", "twins", "people", "vars")) d[[x]] <- as.data.frame(d[[x]])
 shapes <- new.env()
 for (e in parse("app/twintwin/app.R", encoding = "UTF-8")) {
   if (is.call(e) && identical(e[[1]], as.name("<-")) &&
-      deparse(e[[2]])[1] %in% c("OUTLINE", "TRIM", "PATTERNS")) eval(e, shapes)
+      deparse(e[[2]])[1] %in% c("OUTLINE", "TRIM", "INSIDE", "COLLAR", "PATTERNS")) eval(e, shapes)
 }
-stopifnot(length(ls(shapes)) == 3)
+stopifnot(length(ls(shapes)) == 5)
 
 # Latest season first, and the EuroLeague before the ACB, so a player opens like in Shiny
 u  <- d$units[order(d$units$season, d$units$league, decreasing = TRUE), ]
@@ -33,10 +33,12 @@ S     <- round0(as.matrix(tw[unname(d$sims)])); storage.mode(S) <- "integer"
 k_per <- match(u$person, p$person) - 1L
 k_tea <- match(key(u), key(teams)) - 1L
 k_twi <- match(tw$twin, u$unit) - 1L
+B     <- as.matrix(u[d$box])
 stopifnot(!anyNA(k_per), !anyNA(k_tea), !anyNA(k_twi), !anyNA(V), !anyNA(S))
 
 data <- list(
   shapes = list(outline = one(shapes$OUTLINE), trim = one(shapes$TRIM),
+                inside = one(shapes$INSIDE), collar = one(shapes$COLLAR),
                 patterns = lapply(as.list(shapes$PATTERNS), one)),
   dimensions = lapply(names(d$sims), function(n) {
     i <- which(d$vars$dimension == n)
@@ -48,11 +50,12 @@ data <- list(
   units  = lapply(seq_len(nrow(u)), function(i) list(
     one(u$unit[i]), one(k_per[i]), one(u$first[i]), one(u$surname[i]),
     one(as.integer(u$league[i] == "ACB")), one(u$season[i]), one(k_tea[i]), one(u$number[i]),
-    one(u$pir[i]), unname(V[i, ]))),
+    one(u$pir[i]), unname(V[i, ]),
+    c(list(one(u$pos[i]), one(u$age[i]), one(u$height[i])), lapply(unname(B[i, ]), one)))),
   twins  = lapply(split(seq_len(nrow(tw)), factor(tw$unit, levels = u$unit)), function(r)
     lapply(r, function(i) list(one(k_twi[i]), one(as.integer(round0(tw$similarity[i]))),
                                unname(S[i, ])))) |> unname())
-json <- gsub("<", "\\u003c", toJSON(data, digits = 4), fixed = TRUE)
+json <- gsub("<", "\\u003c", toJSON(data, digits = 4, na = "null"), fixed = TRUE)
 
 fonts <- paste0("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900",
                 "&amp;family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@700&amp;display=swap")
@@ -70,7 +73,8 @@ html <- c(
   '<ul id="options" role="listbox" aria-label="Players" hidden></ul></div>',
   '<div id="seasons"></div>', '<div id="hero"></div>', '</div>',
   '<div class="main"><div id="twins"></div></div>', '</main>',
-  "<script>", paste0("const DATA = ", json, ";"), read_text("app/html/page.js"), "</script>",
+  "<script>", paste0("const DATA = ", json, ";"), read_text("app/html/page.js"),
+  read_text("app/twintwin/www/jersey.js"), "</script>",
   '</body>', '</html>')
 con <- file("app/html/twin-twin.html", open = "wb")   # always UTF-8, on any computer
 writeLines(enc2utf8(html), con, useBytes = TRUE)

@@ -2,6 +2,7 @@
 # PT6 · Data for the public app (D40, D42): only what the cards show.
 # - Player-seasons above the threshold: name, season, team, jersey, PIR per game and the
 #   other 17 variables as percentiles (0 = lowest and 100 = highest of his league and season).
+# - Facts and stats per game of that season, for the jersey window (D45).
 # - Their 7 twins, with the similarity in total and by dimension (06_twins.R).
 # Writes app/twintwin/app_data.rds (not in Git, like the validation app's file).
 # Run it again whenever 06_twins.R or data/team_jerseys.csv changes.
@@ -15,8 +16,7 @@ z     <- dbGetQuery(con, "SELECT * FROM variables_z WHERE supera_llindar")
 twins <- dbGetQuery(con, "SELECT * FROM twins_temporades")
 nums  <- dbGetQuery(con, "SELECT * FROM shirt_numbers")
 emp   <- dbGetQuery(con, "SELECT acb_id, eur_id FROM emparellament")
-games <- dbGetQuery(con, "SELECT jugador_id, temporada, equip_id, partits, minuts
-                          FROM estadistiques WHERE lliga <> 'NBA'")
+games <- dbGetQuery(con, "SELECT * FROM estadistiques WHERE lliga <> 'NBA'")
 dbDisconnect(con, shutdown = TRUE)
 jerseys <- readr::read_csv("data/team_jerseys.csv", show_col_types = FALSE)
 
@@ -95,6 +95,55 @@ names_all <- nums |>
     "ACB_20211703", "O.D.",       "Anosike",
     "ACB_20209842", "E.J.",       "Rowland"), by = "jugador_id")
 
+# 2b. Facts and stats per game for the jersey window (D45) ------------------------
+# Stats of the whole season; a player with two ACB teams has one row for each, so they are added
+ratio <- function(a, b) round(if_else(b > 0, 100 * a / b, NA_real_), 1)
+box <- games |>
+  summarise(across(c(partits, minuts, punts, t2_anot, t2_int, t3_anot, t3_int, tl_anot, tl_int,
+                     reb_of, reb_def, assist, robatoris, perdues, taps, faltes, faltes_reb,
+                     valoracio), \(x) sum(as.numeric(x))), .by = c(jugador_id, temporada)) |>
+  transmute(jugador_id, temporada, g = partits, min = minuts / g, pts = punts / g,
+            reb = (reb_of + reb_def) / g, ast = assist / g, pir_g = valoracio / g,
+            p2m = t2_anot / g, p2a = t2_int / g, p2p = ratio(t2_anot, t2_int),
+            p3m = t3_anot / g, p3a = t3_int / g, p3p = ratio(t3_anot, t3_int),
+            ftm = tl_anot / g, fta = tl_int / g, ftp = ratio(tl_anot, tl_int),
+            orb = reb_of / g, drb = reb_def / g, tov = perdues / g, stl = robatoris / g,
+            blk = taps / g, pf = faltes / g, fd = faltes_reb / g) |>
+  mutate(across(-c(jugador_id, temporada, g), \(x) round(x, 1)))
+BOX <- setdiff(names(box), c("jugador_id", "temporada"))   # same order as in www/jersey.js
+
+# Position, age and height from the rosters: those of that season or, if missing, the latest ones.
+# A player seen in both leagues takes the position from the ACB (5 positions instead of 3) and the
+# date of birth from the EuroLeague.
+rosters <- list.files("data/raw", "^plantilles_20.*[.]csv$", full.names = TRUE) |>
+  lapply(readr::read_csv, col_types = readr::cols(.default = "c")) |> bind_rows()
+fact <- function(id, season, col) {
+  r <- rosters |> select(id = jugador_id, r_season = temporada, value = all_of(col)) |>
+    filter(!is.na(value))
+  tibble(row = seq_along(id), id, season) |>
+    left_join(r, by = "id", relationship = "many-to-many") |>
+    arrange(row, desc(r_season == season), desc(r_season)) |>
+    distinct(row, .keep_all = TRUE) |> arrange(row) |> pull(value)
+}
+POSITIONS <- c(Base = "Point guard", Escolta = "Shooting guard", Alero = "Small forward",
+               `Ala-pívot` = "Power forward", `Pívot` = "Center")
+facts <- z |>
+  transmute(jugador_id, temporada, acb = str_starts(jugador_id, "ACB_"),
+            id_acb = if_else(acb, jugador_id, emp$acb_id[match(jugador_id, emp$eur_id)]),
+            id_eur = if_else(acb, emp$eur_id[match(jugador_id, emp$acb_id)], jugador_id),
+            year = as.integer(str_sub(temporada, 1, 4)),
+            pos = coalesce(unname(POSITIONS[fact(id_acb, temporada, "posicio")]),
+                           fact(id_eur, temporada, "posicio")),
+            born = as.Date(fact(id_eur, temporada, "data_naixement")),
+            # Age on 15 December of the season: the ACB only gives the age on the day of the
+            # download (15 December 2026), so the latest roster is used for all his seasons
+            age = coalesce(year - as.integer(format(born, "%Y")) - (format(born, "%m%d") > "1215"),
+                           as.integer(as.numeric(fact(id_acb, "latest", "edat"))) - (2026L - year)),
+            height = as.integer(as.numeric(coalesce(fact(jugador_id, temporada, "alcada_cm"),
+                                                    fact(id_acb, temporada, "alcada_cm"),
+                                                    fact(id_eur, temporada, "alcada_cm"))))) |>
+  select(jugador_id, temporada, pos, age, height)
+
 # 3. Player-seasons --------------------------------------------------------------
 pct <- function(x) round(100 * rank(x) / length(x))
 units <- z |>
@@ -107,11 +156,14 @@ units <- z |>
   left_join(names_all, by = c("person" = "jugador_id")) |>
   left_join(team, by = c("jugador_id", "temporada")) |>
   left_join(jerseys, by = "equip_id") |>
+  left_join(facts, by = c("jugador_id", "temporada")) |>
+  left_join(box, by = c("jugador_id", "temporada")) |>
   transmute(unit = paste(jugador_id, temporada, sep = "|"), person, first, surname,
             name = str_squish(paste(first, surname)), source_name = nom,
             league = if_else(lliga == "ACB", "ACB", "EuroLeague"), season = temporada,
             team, base, second, pattern, number_color,
-            number = coalesce(shirt_number, ""), pir, across(all_of(VARS$variable)))
+            number = coalesce(shirt_number, ""), pir, across(all_of(VARS$variable)),
+            pos, age, height, across(all_of(BOX)))
 
 tw <- twins |>
   transmute(unit = paste(jugador_id, temporada, sep = "|"), rank = rang,
@@ -131,14 +183,19 @@ people <- units |>
 # 5. Checks ----------------------------------------------------------------------
 stopifnot(!anyDuplicated(units$unit), !anyNA(units$name), all(units$name != ""),
           !anyNA(units$team), !anyNA(units$base), !anyNA(units$pir),
+          length(BOX) == 22, !anyNA(units[c("g", "pts", "pir_g")]), all(units$pir == units$pir_g),
           all(tw$unit %in% units$unit), all(tw$twin %in% units$unit), !anyNA(tw),
           all(count(tw, unit)$n == 7), setequal(unique(tw$unit), units$unit))
 cat(sprintf("%d player-seasons, %d people, %d twins\n", nrow(units), nrow(people), nrow(tw)))
 cat("Without a shirt number:\n")
 print(units |> filter(number == "") |> select(name, season, team))
+cat(sprintf("Without position: %d, age: %d, height: %d. Ages from %d to %d\n", sum(is.na(units$pos)),
+            sum(is.na(units$age)), sum(is.na(units$height)), min(units$age, na.rm = TRUE),
+            max(units$age, na.rm = TRUE)))
 cat("Different people with the same name:\n")
 print(people |> filter(name %in% name[duplicated(name)]))
 
-saveRDS(list(units = units, twins = tw, people = people, vars = VARS, sims = SIMS),
+saveRDS(list(units = units, twins = tw, people = people, vars = VARS, sims = SIMS,
+             box = BOX),
         "app/twintwin/app_data.rds")
 cat("Saved: app/twintwin/app_data.rds\n")

@@ -2,14 +2,15 @@
 // Same page as app/twintwin/app.R. DATA is written in the file by the R script:
 //   teams   [name, base, second, pattern, number colour]
 //   people  [name, last teams, other spellings]
-//   units   [id, person, first, surname, league (0 EuroLeague, 1 ACB), season, team, number, PIR, 18 percentiles]
+//   units   [id, person, first, surname, league (0 EuroLeague, 1 ACB), season, team, number, PIR, 18 percentiles,
+//            [position, age, height, 22 season stats (order in jersey.js)]]
 //   twins   for each unit: [unit, similarity, 6 similarities by dimension]
 "use strict";
 const LEAGUES = ["EuroLeague", "ACB"];
 const $id = (x) => document.getElementById(x);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const unit = (i) => { const u = DATA.units[i]; return { id: u[0], person: u[1], first: u[2], surname: u[3], league: u[4], season: u[5], team: DATA.teams[u[6]], number: u[7], pir: u[8], v: u[9] }; };
+const unit = (i) => { const u = DATA.units[i]; return { id: u[0], person: u[1], first: u[2], surname: u[3], league: u[4], season: u[5], team: DATA.teams[u[6]], number: u[7], pir: u[8], v: u[9], box: u[10] }; };
 const seasonsOf = DATA.people.map(() => []);
 DATA.units.forEach((u, i) => seasonsOf[u[1]].push(i));   // already sorted, latest first
 let current = 0;
@@ -18,11 +19,20 @@ let current = 0;
 function jersey(u, width) {
   const [team, base, second, pattern, ink] = u.team, p = DATA.shapes.patterns[pattern];
   return `<svg class="jersey" role="img" aria-label="${u.number !== "" ? "Number " + u.number + ", " : ""}${esc(team)}" width="${width}" height="${Math.round(width * 72 / 64)}" viewBox="0 0 64 72">
+    <path d="${DATA.shapes.inside}" fill="${base}"></path><path d="${DATA.shapes.inside}" fill="#0B0E0C" fill-opacity="0.38"></path><path d="${DATA.shapes.collar}" fill="${second}"></path><path d="${DATA.shapes.collar}" fill="#0B0E0C" fill-opacity="0.22"></path>
     <path d="${DATA.shapes.outline}" fill="${base}"></path>${p ? `<path d="${p}" fill="${second}"></path>` : ""}<path d="${DATA.shapes.trim}" fill="${second}"></path>
+    <path d="M23 3Q32 7 41 3" fill="none" stroke="#0B0E0C" stroke-opacity="0.4" stroke-width="1.6"></path>
     <path d="${DATA.shapes.outline}" fill="none" stroke="#0B0E0C" stroke-opacity="0.4" stroke-width="1.8" stroke-linejoin="round"></path>
-    <text x="32" y="57" text-anchor="middle" fill="${ink}" stroke="${base}">${esc(u.number)}</text></svg>`;
+    <text x="32" y="56" text-anchor="middle" fill="${ink}" stroke="${base}">${esc(u.number)}</text></svg>`;
 }
-const fold = (cls, head, body) => `<div class="fold ${cls}"><button type="button" class="tap fold-button" aria-expanded="false">${head}</button><div class="fold-body"><div class="fold-inner">${body}</div></div></div>`;
+// The jersey as a button: jersey.js opens it with the facts and stats of that season
+function jerseyButton(u, width) {
+  const [team, base, second, pattern, ink] = u.team, [pos, age, height, ...s] = u.box;
+  const player = { first: u.first, surname: u.surname, season: u.season, team, league: LEAGUES[u.league], number: u.number, base, second, pattern, ink, pos, age, height, s };
+  return `<button type="button" class="jersey-button" aria-haspopup="dialog" aria-label="See ${esc(DATA.people[u.person][0])}, ${u.season}" data-player="${esc(JSON.stringify(player))}">${jersey(u, width)}</button>`;
+}
+// before: something next to the button, such as the jersey, that opens on its own
+const fold = (cls, head, body, before) => `<div class="fold ${cls}">${before ? `<div class="fold-row">${before}` : ""}<button type="button" class="tap fold-button" aria-expanded="false">${head}</button>${before ? "</div>" : ""}<div class="fold-body"><div class="fold-inner">${body}</div></div></div>`;
 const CHEVRON = '<svg class="chevron" aria-hidden="true" viewBox="0 0 18 18"><path d="M4 7l5 5 5-5"></path></svg>';
 
 function dimension(d, sim, me, tw) {
@@ -35,7 +45,7 @@ function dimension(d, sim, me, tw) {
 function hero(i) {
   const me = unit(i);
   return `<div class="hero"><h1><span class="first">${esc(me.first)}</span><span class="surname${/[^ -~]/.test(me.surname) ? " accented" : ""}">${esc(me.surname)}</span></h1>
-    <div class="hero-team">${jersey(me, 96)}<div><span class="season">${me.season}</span><span class="league">${LEAGUES[me.league]}<br>${esc(me.team[0])}</span></div></div></div>`;
+    <div class="hero-team">${jerseyButton(me, 96)}<div><span class="season">${me.season}</span><span class="league">${LEAGUES[me.league]}<br>${esc(me.team[0])}</span></div></div></div>`;
 }
 
 function twinList(i) {
@@ -44,10 +54,10 @@ function twinList(i) {
   const twins = list.map(([k, sim, dims]) => {
     const tw = unit(k), top = sim === best;
     return fold(top ? "twin top" : "twin",
-      `${jersey(tw, top ? 52 : 42)}<span class="twin-text">${top ? `<span class="tag">${tied ? "Tied for closest twin" : "Closest twin"}</span>` : ""}<span class="twin-name">${esc(DATA.people[tw.person][0])}</span><span class="twin-team">${tw.season}, ${esc(tw.team[0])}</span></span><span class="twin-pct">${sim}%</span>`,
-      DATA.dimensions.map((d, j) => dimension(d, dims[j], me, tw)).join(""));
+      `<span class="twin-text">${top ? `<span class="tag">${tied ? "Tied for closest twin" : "Closest twin"}</span>` : ""}<span class="twin-name">${esc(DATA.people[tw.person][0])}</span><span class="twin-team">${tw.season}, ${esc(tw.team[0])}</span></span><span class="twin-pct">${sim}%</span>`,
+      DATA.dimensions.map((d, j) => dimension(d, dims[j], me, tw)).join(""), jerseyButton(tw, top ? 52 : 42));
   }).join("");
-  return `<h2>Who played like that in the ${LEAGUES[1 - me.league]}?<span class="hint">Tap a twin to see why.</span></h2>${twins}
+  return `<h2>Who played like that in the ${LEAGUES[1 - me.league]}?<span class="hint">Tap a jersey to see the player, or his name to see why they are twins.</span></h2>${twins}
     <div class="foot">100% is identical, 50% is a typical pair of players.<br>Data: acb.com and Euroleague, regular seasons 2016-17 to 2025-26.</div>`;
 }
 
@@ -89,13 +99,13 @@ function fitSurname() {
 // --- Opening and closing ---
 function toggle(box, open) {
   box.classList.toggle("open", open);
-  box.querySelector(":scope > .fold-button").setAttribute("aria-expanded", open);
+  box.querySelector(".fold-button").setAttribute("aria-expanded", open);
   if (!open) box.querySelectorAll(".fold.open").forEach((x) => toggle(x, false));
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".fold-button"), tab = e.target.closest(".choice");
   if (b) {
-    const box = b.parentElement, open = !box.classList.contains("open");
+    const box = b.closest(".fold"), open = !box.classList.contains("open");
     box.parentElement.querySelectorAll(":scope > .fold.open").forEach((x) => toggle(x, false));
     toggle(box, open);
   } else if (tab) {
