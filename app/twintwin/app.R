@@ -131,11 +131,21 @@ hero <- function(id) {
       div(class = "hero-team", jersey_button(me, 96),
           div(span(class = "season", me$season),
               span(class = "league", me$league, br(), me$team),
-              if (me$season == d$so_far) span(class = "games", sprintf("So far: %d games", as.integer(me$g))))))
+              if (me$season == d$so_far) span(class = "games", sprintf("So far: %d %s", as.integer(me$g), if (me$g == 1) "game" else "games")))))
 }
+
+source_note <- function() tagList(
+  sprintf("Data: acb.com and Euroleague, regular seasons %s to %s.", min(units$season),
+          max(units$season)), br(),
+  sprintf("%s is still being played. Updated %s.", d$so_far, d$updated))
 
 twin_list <- function(id) {
   me <- unit(id)
+  # Season in progress: he can be found before he has played enough (D46)
+  if (!me$ready) return(tagList(
+    h2("No twins yet", span(class = "hint",
+      "He has to play more first. His twins appear when he reaches 5 games and 15% of his team\u2019s minutes this season.")),
+    div(class = "foot", source_note())))
   tw <- twins[twins$unit == id, ]
   shown <- floor(tw$similarity + 0.5)
   top <- shown == max(shown)          # a tie is the same percentage on screen
@@ -145,9 +155,7 @@ twin_list <- function(id) {
     lapply(seq_len(nrow(tw)), function(i) twin_row(as.list(tw[i, ]), me, top[i], sum(top) > 1)),
     div(class = "foot",
         "100% is identical, 50% is a typical pair of players.", br(),
-        sprintf("Data: acb.com and Euroleague, regular seasons %s to %s.", min(units$season),
-                max(units$season)), br(),
-        sprintf("%s is still being played. Updated %s.", d$so_far, d$updated))
+        source_note())
   )
 }
 
@@ -202,12 +210,12 @@ server <- function(input, output, session) {
                     '</span><span class=\"option-teams\">' + esc(x.teams) + '</span></div>'; }}")))
   }) |> bindEvent(session$clientData$url_search, once = TRUE)
 
-  # A new player opens at his latest season (the EuroLeague first if he played both)
+  # A new player opens at his latest season with twins, if he has any (the EuroLeague first if he played both)
   observeEvent(input$person, {
     req(input$person %in% people$person)
     if (identical(units[current(), "person"], input$person)) return()
     mine <- units[units$person == input$person, ]
-    current(mine$unit[order(mine$season, mine$league, decreasing = TRUE)][1])
+    current(mine$unit[order(mine$ready, mine$season, mine$league, decreasing = TRUE)][1])
   })
 
   observeEvent(input$unit, {
@@ -239,8 +247,9 @@ server <- function(input, output, session) {
       `aria-pressed` = if (on) "true" else "false", label)
     div(class = "seasons",
       p(class = "seasons-title",
-        paste0(if (nrow(mine) == 1) "You can see " else "Choose when to see ",
-               now$name, "\u2019s twins", if (nrow(mine) == 1) " for this season:" else ":")),
+        if (nrow(mine) > 1) paste0("Choose when to see ", now$name, "\u2019s twins:")
+        else if (now$ready) paste0("You can see ", now$name, "\u2019s twins for this season:")
+        else paste0(now$name, ", this season:")),
       div(class = "step", role = "group", `aria-label` = "League",
           span(class = "step-name", "League"),
           div(class = "leagues", lapply(leagues, function(l)
@@ -249,7 +258,7 @@ server <- function(input, output, session) {
           span(class = "step-name", "Season"),
           div(class = "seasons-list", lapply(seq_len(nrow(here)), function(i)
             choice("season-tab", here$unit[i], here$season[i], here$unit[i] == current())))),
-      p(class = "seasons-note", "Seasons when he played very little are not included."))
+      p(class = "seasons-note", "Past seasons when he played very little are not included."))
   })
 
   output$hero <- renderUI({

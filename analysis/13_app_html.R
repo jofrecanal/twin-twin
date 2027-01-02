@@ -34,7 +34,7 @@ k_per <- match(u$person, p$person) - 1L
 k_tea <- match(key(u), key(teams)) - 1L
 k_twi <- match(tw$twin, u$unit) - 1L
 B     <- as.matrix(u[d$box])
-stopifnot(!anyNA(k_per), !anyNA(k_tea), !anyNA(k_twi), !anyNA(V), !anyNA(S))
+stopifnot(!anyNA(k_per), !anyNA(k_tea), !anyNA(k_twi), !anyNA(V[u$ready, ]), !anyNA(S))
 
 data <- list(
   so_far = one(d$so_far), updated = one(d$updated),
@@ -82,4 +82,4 @@ con <- file("app/html/twin-twin.html", open = "wb")   # always UTF-8, on any com
 writeLines(enc2utf8(html), con, useBytes = TRUE)
 close(con)
 cat(sprintf("Saved: app/html/twin-twin.html (%.1f MB, %d player-seasons)\n",
-            file.size("app/html/twin-twin.html") / 1e6, nrow(u)))
+            file.size("app/html/twin-twin.html") / 1e6, sum(u$ready)))

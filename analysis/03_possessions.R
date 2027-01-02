@@ -8,7 +8,7 @@ library(tidyverse)
 library(DBI)
 
 EN_CURS      <- "2026-27"   # season in progress (D46)
-MIN_PARTITS  <- 10          # minimum games in the season in progress (D46)
+MIN_PARTITS  <- 5           # minimum games in the season in progress (D46)
 
 con <- dbConnect(duckdb::duckdb(), "data/twintwin.duckdb")
 
@@ -98,7 +98,7 @@ per100 <- files |>
     ts_pct = 100 * punts / (2 * (fga + 0.44 * tl_int)),
     valoracio_partit = valoracio / partits,   # PIR per partit (D41)
     pct_minuts = minuts / minuts_possibles,
-    # D22; in the season in progress, at least 10 games too (D46)
+    # D22; in the season in progress, at least 5 games too (D46)
     supera_llindar = pct_minuts >= 0.15 & (temporada != EN_CURS | partits >= MIN_PARTITS)
   )
 

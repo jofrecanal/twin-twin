@@ -124,7 +124,7 @@ def closest():
     d = json.loads(re.search(r"const DATA = (.*?);\n", HTML.read_text(encoding="utf-8"), re.S).group(1))
     name = lambda u: d["people"][u[1]][0]
     return {u[0]: (name(u), ("EuroLeague", "ACB")[u[4]], name(d["units"][t[0][0]]), d["units"][t[0][0]][5], t[0][1])
-            for u, t in zip(d["units"], d["twins"]) if u[5] == SEASON}
+            for u, t in zip(d["units"], d["twins"]) if u[5] == SEASON and t}
 
 
 def main():

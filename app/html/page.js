@@ -5,7 +5,7 @@
 //   units   [id, person, first, surname, league (0 EuroLeague, 1 ACB), season, team, number, PIR, 18 percentiles,
 //            [position, age, height, 22 season stats (order in jersey.js)]]
 //   so_far, updated   the season in progress and the day of its data
-//   twins   for each unit: [unit, similarity, 6 similarities by dimension]
+//   twins   for each unit: [unit, similarity, 6 similarities by dimension]; none if he has not played enough yet
 "use strict";
 const LEAGUES = ["EuroLeague", "ACB"];
 const $id = (x) => document.getElementById(x);
@@ -14,6 +14,8 @@ const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerC
 const unit = (i) => { const u = DATA.units[i]; return { id: u[0], person: u[1], first: u[2], surname: u[3], league: u[4], season: u[5], team: DATA.teams[u[6]], number: u[7], pir: u[8], v: u[9], box: u[10] }; };
 const seasonsOf = DATA.people.map(() => []);
 DATA.units.forEach((u, i) => seasonsOf[u[1]].push(i));   // already sorted, latest first
+// A player opens at his latest season with twins or, if he has none yet, at the one in progress
+const opening = (p) => seasonsOf[p].find((i) => DATA.twins[i].length) ?? seasonsOf[p][0];
 let current = 0;
 
 // --- Card ---
@@ -46,10 +48,14 @@ function dimension(d, sim, me, tw) {
 function hero(i) {
   const me = unit(i);
   return `<div class="hero"><h1><span class="first">${esc(me.first)}</span><span class="surname${/[^ -~]/.test(me.surname) ? " accented" : ""}">${esc(me.surname)}</span></h1>
-    <div class="hero-team">${jerseyButton(me, 96)}<div><span class="season">${me.season}</span><span class="league">${LEAGUES[me.league]}<br>${esc(me.team[0])}</span>${me.season === DATA.so_far ? `<span class="games">So far: ${me.box[3]} games</span>` : ""}</div></div></div>`;
+    <div class="hero-team">${jerseyButton(me, 96)}<div><span class="season">${me.season}</span><span class="league">${LEAGUES[me.league]}<br>${esc(me.team[0])}</span>${me.season === DATA.so_far ? `<span class="games">So far: ${me.box[3]} ${me.box[3] === 1 ? "game" : "games"}</span>` : ""}</div></div></div>`;
 }
 
+const source = () => `Data: acb.com and Euroleague, regular seasons ${DATA.first_season} to ${DATA.last_season}.<br>${DATA.so_far} is still being played. Updated ${DATA.updated}.`;
+
 function twinList(i) {
+  // Season in progress: he can be found before he has played enough (D46)
+  if (!DATA.twins[i].length) return `<h2>No twins yet<span class="hint">He has to play more first. His twins appear when he reaches 5 games and 15% of his team\u2019s minutes this season.</span></h2><div class="foot">${source()}</div>`;
   const me = unit(i), list = DATA.twins[i], best = Math.max(...list.map((t) => t[1]));
   const tied = list.filter((t) => t[1] === best).length > 1;
   const twins = list.map(([k, sim, dims]) => {
@@ -59,7 +65,7 @@ function twinList(i) {
       DATA.dimensions.map((d, j) => dimension(d, dims[j], me, tw)).join(""), jerseyButton(tw, top ? 52 : 42));
   }).join("");
   return `<h2>Who played like that in the ${LEAGUES[1 - me.league]}?<span class="hint">Tap a jersey to see the player, or his name to see why they are twins.</span></h2>${twins}
-    <div class="foot">100% is identical, 50% is a typical pair of players.<br>Data: acb.com and Euroleague, regular seasons ${DATA.first_season} to ${DATA.last_season}.<br>${DATA.so_far} is still being played. Updated ${DATA.updated}.</div>`;
+    <div class="foot">100% is identical, 50% is a typical pair of players.<br>${source()}</div>`;
 }
 
 // Two steps: the league, then one of his seasons there
@@ -72,10 +78,10 @@ function seasons(i) {
     return m.length ? choice("league-tab", same === undefined ? m[0] : same, l, k === now[4]) : "";
   }).join("");
   const list = mine.filter((x) => u[x][4] === now[4]).map((x) => choice("season-tab", x, u[x][5], x === i)).join("");
-  return `<div class="seasons"><p class="seasons-title">${one ? "You can see" : "Choose when to see"} ${name}\u2019s twins${one ? " for this season:" : ":"}</p>
+  return `<div class="seasons"><p class="seasons-title">${!one ? `Choose when to see ${name}\u2019s twins:` : DATA.twins[i].length ? `You can see ${name}\u2019s twins for this season:` : `${name}, this season:`}</p>
     <div class="step" role="group" aria-label="League"><span class="step-name">League</span><div class="leagues">${leagues}</div></div>
     <div class="step" role="group" aria-label="Season"><span class="step-name">Season</span><div class="seasons-list">${list}</div></div>
-    <p class="seasons-note">Seasons when he played very little are not included.</p></div>`;
+    <p class="seasons-note">Past seasons when he played very little are not included.</p></div>`;
 }
 
 function show(i) {
@@ -136,7 +142,7 @@ function mark(n) {
   else if (li.offsetTop + li.offsetHeight > menu.scrollTop + menu.clientHeight) menu.scrollTop = li.offsetTop + li.offsetHeight - menu.clientHeight;
 }
 function close() { menu.hidden = true; box.setAttribute("aria-expanded", "false"); box.removeAttribute("aria-activedescendant"); }
-function pick(n) { if (!hits.length) return; const p = hits[n]; close(); show(DATA.units[current][1] === p ? current : seasonsOf[p][0]); box.blur(); }
+function pick(n) { if (!hits.length) return; const p = hits[n]; close(); show(DATA.units[current][1] === p ? current : opening(p)); box.blur(); }
 box.addEventListener("focus", () => { box.value = ""; find(); });
 box.addEventListener("click", () => { if (menu.hidden) { box.value = ""; find(); } });
 box.addEventListener("input", find);
