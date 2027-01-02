@@ -7,6 +7,9 @@ Fa servir les plantilles de totes les temporades (extract/plantilles_temporada.p
      - segur: edat ±1 i nom de pila igual; o edat ±1, mateixa inicial i alçada ±4 cm
      - inicial diferent: no s'accepta; es llista per revisar (si és bo, va a ALIES)
   3. Àlies manuals (ALIES), per als casos que les regles no troben.
+  4. Same club in both leagues in the same season, a word of the usual name in common, age ±1 and
+     height ±4 cm, when neither of them has a pair yet: the ACB sometimes writes the passport name
+     in another way (DJ Stewart = "Devvajne Stevvart Jr", 2 Jan 2027).
 Resultat: taula `emparellament` a DuckDB (acb_id, eur_id, confianca...) i un llistat per revisar.
 Ús: python extract/emparellar_jugadors.py
 """
@@ -129,6 +132,28 @@ emp["ordre"] = (~emp["nom_igual"]).astype(int) * 100 + emp["dif_alcada"].fillna(
 emp = emp.sort_values(["confianca", "ordre"], key=lambda s: s.map({"manual": -1}).fillna(0) if s.name == "confianca" else s)
 descartats = emp[emp.duplicated("acb_id") | emp.duplicated("eur_id")]
 emp = emp[~(emp.duplicated("acb_id") | emp.duplicated("eur_id"))].drop(columns="ordre")
+
+# Rule 4: unmatched players of the same club and season (EuroLeague code -> ACB club number)
+CLUBS = {"BAR": 2, "BAS": 3, "CAN": 5, "MAD": 9, "PAM": 13, "MAL": 14}
+def club(e):
+    return CLUBS.get(e) if e in CLUBS else int(e.rsplit("-", 1)[-1]) if re.search(r"-\d+$", str(e)) else None
+on = pl.assign(club=pl["equip"].map(club)).dropna(subset=["club"]).groupby("jugador_id")
+on = {k: set(zip(g["club"], g["temporada"])) for k, g in on}
+sol_a, sol_e = acb[~acb["jugador_id"].isin(emp["acb_id"])], eur[~eur["jugador_id"].isin(emp["eur_id"])]
+for _, a in sol_a.iterrows():
+    for _, e in sol_e.iterrows():
+        if not on.get(a["jugador_id"], set()) & on.get(e["jugador_id"], set()):
+            continue
+        dia = date.fromisoformat(a["dia"]) if isinstance(a["dia"], str) else DATA_DESCARREGA
+        e_edat = edat_el(dia, e["data_naixement"])
+        if (set(tokens(a["nom"])) & set(tokens(e["nom"])) and e_edat is not None
+                and abs(a["edat"] - e_edat) <= 1 and abs(a["alcada"] - e["alcada"]) <= 4):
+            print(f"Mateix club i temporada: {a['nom']} = {e['nom']}")
+            emp = pd.concat([emp, pd.DataFrame([{
+                "acb_id": a["jugador_id"], "eur_id": e["jugador_id"], "nom_acb": a["nom"], "nom_eur": e["nom"],
+                "dif_edat": abs(a["edat"] - e_edat), "dif_alcada": abs(a["alcada"] - e["alcada"]), "nom_igual": True,
+                "temporades_acb": a["temporades"], "temporades_eur": e["temporades"], "confianca": "club"}])])
+assert not emp.duplicated("acb_id").any() and not emp.duplicated("eur_id").any()
 
 print(f"Jugadors únics: ACB {len(acb)}, Euroliga {len(eur)}")
 print(f"Parells: {len(emp)}  ->", emp["confianca"].value_counts().to_dict())

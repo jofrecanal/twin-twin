@@ -132,6 +132,7 @@ h2 { margin: 0; padding: 12px 0 10px; border-top: 6px solid var(--green); font-f
 
 /* Jersey window (jersey.js, D45) */
 .jw { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; background: transparent; color: var(--ink); }
+.jw:focus { outline: 0; }
 .jw::backdrop { background: transparent; }
 .jw-dim { position: fixed; inset: 0; background: rgba(11,14,12,.62); animation: jw-dim .3s ease-out both; }
 .jw-place { position: relative; width: 640px; margin: 0 auto; padding-bottom: 12px; }
@@ -183,6 +184,7 @@ h2 { margin: 0; padding: 12px 0 10px; border-top: 6px solid var(--green); font-f
 .jw-big dt { margin-top: 4px; font-size: 15px; line-height: 20px; }
 .jw-big dd { font-family: Archivo, system-ui, sans-serif; font-weight: 900; font-stretch: 72%; font-size: 80px; line-height: .92; letter-spacing: -0.02em; }
 .jw-big.jw-next dd { font-size: 42px; }
+.jw-big.jw-two { grid-template-columns: 1fr 1fr; }   /* public version */
 .jw-more { display: grid; grid-template: repeat(6, auto) / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 6px 32px; padding-top: 12px; border-top: 2px solid currentColor; text-align: left; }
 .jw-more[hidden] { display: none; }
 .jw-more > div { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; }

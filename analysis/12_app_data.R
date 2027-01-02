@@ -91,6 +91,8 @@ names_all <- nums |>
          first = fix_mc(if_else(is_eur, nice(first_name), first_name)),
          surname = fix_mc(if_else(is_eur, nice(surname), surname))) |>
   select(jugador_id, first, surname) |>
+  # One kind of apostrophe, and "Jr" always without a full stop
+  mutate(across(c(first, surname), \(x) str_replace_all(x, "[´`\u2019]", "'") |> str_remove("(?<=\\bJr)[.]"))) |>
   # Names as people know them, where the ACB writes an initial, a typo or the passport name
   rows_update(tribble(
     ~jugador_id,    ~first,       ~surname,
@@ -104,8 +106,42 @@ names_all <- nums |>
     "ACB_30001234", "Nigel",      "Hayes-Davis",
     "ACB_30000047", "Egidijus",   "Mockevicius",
     "ACB_20213025", "Pierre-Antoine", "Gillet",
-    "ACB_20211703", "O.D.",       "Anosike",
-    "ACB_20209842", "E.J.",       "Rowland"), by = "jugador_id")
+    "ACB_20211703", "OD",         "Anosike",
+    "ACB_20209842", "EJ",         "Rowland",
+    "EUR_011264",   "OJ",         "Mayo",
+    "ACB_30000956", "JJ",         "Barea",
+    "ACB_20200515", "Juan Carlos", "Navarro",
+    "ACB_20201707", "José Ángel", "Antelo",
+    "ACB_20212192", "Kyle",       "Fogg",
+    "ACB_20212212", "Ali Badara", "Traore",
+    "ACB_20212217", "Scott",      "Suggs",
+    "ACB_20212219", "Joe",        "Trapani",
+    "ACB_20212287", "Terry",      "Smith",
+    "ACB_20211948", "Jordan",     "Swing",
+    "ACB_20212440", "Jarvis",     "Varnado",
+    "ACB_30003818", "Dae Dae",    "Grant",
+    "ACB_30003978", "Jon Axel",   "Gudmundsson",
+    "ACB_20210493", "Jacobo",     "Díaz",
+    "ACB_30005324", "Adrià",      "Rodríguez",
+    "ACB_30004007", "KeAndre",    "Cook",
+    "ACB_20210122", "Felipe",     "dos Anjos",
+    "ACB_30001950", "Oscar",      "da Silva",
+    "ACB_30000132", "Rubén",      "López de la Torre",
+    "ACB_30002687", "Thijs",      "De Ridder",
+    "ACB_30002691", "Keye",       "van der Vuurst",
+    "EUR_014127",   "Oshae",      "Brissett",
+    "EUR_008987",   "Zach",       "LeDay",
+    "EUR_014124",   "Talen",      "Horton-Tucker",
+    "EUR_015181",   "Reggie",     "Perry",
+    "EUR_014785",   "DaQuan",     "Jeffries",
+    "EUR_002829",   "DeMarcus",   "Nelson",
+    "EUR_015162",   "TyTy",       "Washington Jr",
+    "EUR_007990",   "John",       "DiBartolomeo",
+    "EUR_004941",   "Semyon",     "Antonov",
+    "EUR_012712",   "Juancho",    "Hernangómez",
+    "EUR_012044",   "Yago",       "dos Santos",
+    "EUR_014738",   "Bobi",       "Klintman",
+    "EUR_011965",   "Naz",        "Mitrou-Long"), by = "jugador_id")
 
 # 2b. Facts and stats per game for the jersey window (D45) ------------------------
 # Stats of the whole season; a player with two ACB teams has one row for each, so they are added
@@ -208,7 +244,8 @@ people <- units |>
             alias = paste(unique(source_name), collapse = " "), .by = person) |>
   # Without accents too, so that "garcia" finds "García"
   mutate(alias = paste(alias, stringi::stri_trans_general(name, "Latin-ASCII"))) |>
-  arrange(name)
+  # Alphabetical, with Álex next to Alex and not after Zoran
+  arrange(str_to_lower(stringi::stri_trans_general(name, "Latin-ASCII")), person)
 
 # 5. Checks ----------------------------------------------------------------------
 stopifnot(!anyDuplicated(units$unit), !anyNA(units$name), all(units$name != ""),

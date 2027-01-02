@@ -58,10 +58,12 @@
     return shoulders(p, small) + '<div class="jw-body ' + sides + '"><div class="jw-hem" aria-hidden="true"></div><div class="jw-text">' +
       '<div class="jw-when"><span class="jw-season">' + esc(p.season) + '</span><span class="jw-team">' + esc(p.team) + ", " + esc(p.league) + "</span></div>" +
       '<dl class="jw-facts"><div><dt>Position</dt><dd>' + or(p.pos) + "</dd></div><div><dt>Age</dt><dd>" + or(p.age) + "</dd></div><div><dt>Height</dt><dd>" + or(p.height, " cm") + "</dd></div><div><dt>Number</dt><dd>" + or(p.number) + "</dd></div></dl>" +
+      // The public version only has games and PIR (13_app_html.R)
+      (s[1] === null ? '<div class="jw-stats">' + big([["PIR per game", num(s[5])], ["Games", s[0]]], "jw-main jw-two") + "</div></div></div>" :
       '<div class="jw-stats"><span class="jw-per">Per game</span>' + big([["Points", num(s[2])], ["Rebounds", num(s[3])], ["Assists", num(s[4])]], "jw-main") +
       big([["PIR", num(s[5])], ["Minutes", num(s[1])], ["Games", s[0]]], "jw-next") + "</div>" +
       '<dl class="jw-more" hidden>' + more.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>"; }).join("") + "</dl>" +
-      '<button type="button" class="jw-toggle" aria-expanded="false">Show full stats</button></div></div>' +
+      '<button type="button" class="jw-toggle" aria-expanded="false">Show full stats</button></div></div>') +
       '<button type="button" class="jw-close" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0B0E0C" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"></path></svg></button>';
   }
   // Long names get smaller until they fit between the armholes
@@ -98,7 +100,9 @@
     var bar = window.innerWidth - document.documentElement.clientWidth;
     document.documentElement.style.overflow = "hidden";
     if (bar > 0) document.documentElement.style.paddingRight = bar + "px";
+    w.tabIndex = -1;
     w.showModal();
+    w.focus();   // no frame around the first button; Tab goes to it
     fitNames(w);
     if (document.fonts) document.fonts.ready.then(function () { fitNames(w); });
     aim(w);

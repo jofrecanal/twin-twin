@@ -3,8 +3,13 @@
 # It puts together app_data.rds (analysis/12_app_data.R), the look of the Shiny app
 # (app/twintwin/www/style.css and jersey.js, jerseys in app.R) and app/html/page.js + search.css.
 # Writes app/html/twin-twin.html. Not in Git: all the data of the app is inside the file.
+# Rscript analysis/13_app_html.R public  writes app/html/twin-twin-public.html, the version to publish
+# without the leagues' permission: the jersey window only has games and PIR, and the other
+# stats per game are not in the file (FONTS.md, rule 2).
 # Run it again whenever 12_app_data.R or the look changes.
 library(jsonlite)
+PUBLIC <- "public" %in% commandArgs(trailingOnly = TRUE)
+OUT <- if (PUBLIC) "app/html/twin-twin-public.html" else "app/html/twin-twin.html"
 
 read_text <- function(f) paste(readLines(f, encoding = "UTF-8", warn = FALSE), collapse = "\n")
 d <- readRDS("app/twintwin/app_data.rds")
@@ -34,6 +39,7 @@ k_per <- match(u$person, p$person) - 1L
 k_tea <- match(key(u), key(teams)) - 1L
 k_twi <- match(tw$twin, u$unit) - 1L
 B     <- as.matrix(u[d$box])
+if (PUBLIC) B[, setdiff(colnames(B), c("g", "pir_g"))] <- NA
 g     <- d$engine[match(u$unit, d$engine$unit), ]
 Z     <- round(100 * as.matrix(as.data.frame(g)[paste0("z_", d$vars$variable)]), 3)   # z-scores x 100
 stopifnot(!anyNA(k_per), !anyNA(k_tea), !anyNA(k_twi), !anyNA(V[u$ready, ]), !anyNA(S))
@@ -65,16 +71,29 @@ data <- list(
                                unname(S[i, ])))) |> unname())
 json <- gsub("<", "\\u003c", toJSON(data, digits = 4, na = "null"), fixed = TRUE)
 
-fonts <- paste0("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900",
-                "&amp;family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@700&amp;display=swap")
+# The fonts go inside the file: same look without internet, and nothing is asked from Google
+base64 <- function(f) base64_enc(readBin(f, "raw", file.size(f)))
+LATIN <- "U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2212"
+EXT   <- "U+0100-0130,U+0132-0151,U+0154-017F,U+0218-021B"
+font <- function(family, file, css) sprintf(
+  "@font-face{font-family:'%s';src:url(data:font/woff2;base64,%s) format('woff2');font-display:block;%s}",
+  family, gsub("\\s", "", base64(file.path("app/html/fonts", file))), css)
+fonts <- c(
+  font("Archivo", "archivo-latin.woff2", paste0("font-weight:700 900;font-stretch:70% 100%;unicode-range:", LATIN)),
+  font("Archivo", "archivo-latin-ext.woff2", paste0("font-weight:700 900;font-stretch:70% 100%;unicode-range:", EXT)),
+  font("Inter", "inter-latin.woff2", paste0("font-weight:400 700;unicode-range:", LATIN)),
+  font("Inter", "inter-latin-ext.woff2", paste0("font-weight:400 700;unicode-range:", EXT)),
+  font("JetBrains Mono", "jetbrains-mono.woff2", "font-weight:700"))
+logo <- gsub("\\s", "", base64("app/html/logo.svg"))
 html <- c(
   '<!DOCTYPE html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
   '<title>Twin Twin</title>',
   '<meta name="viewport" content="width=device-width, initial-scale=1">',
-  '<meta name="description" content="Find a basketball player\'s twin in the other league: ACB and EuroLeague.">',
-  paste0('<link rel="stylesheet" href="', fonts, '">'),
-  "<style>", read_text("app/twintwin/www/style.css"), read_text("app/html/search.css"), read_text("app/html/card.css"), "</style>",
-  '</head>', '<body>', '<main class="page">',
+  '<meta name="description" content="Find basketball players who play alike in the ACB and the EuroLeague, season by season.">',
+  '<meta name="theme-color" content="#12C46B">',
+  paste0('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,', logo, '">'),
+  "<style>", fonts, read_text("app/twintwin/www/style.css"), read_text("app/html/search.css"), read_text("app/html/card.css"), "</style>",
+  '</head>', '<body>', '<noscript>Twin Twin needs JavaScript to work.</noscript>', '<main class="page">',
   '<div class="side">', '<div class="search"><label for="person">Find a player</label>',
   '<input id="person" type="text" role="combobox" placeholder="Type a name" autocomplete="off" autocorrect="off" spellcheck="false" aria-expanded="false" aria-controls="options" aria-autocomplete="list">',
   '<svg class="chevron" aria-hidden="true" viewBox="0 0 18 18"><path d="M4 7l5 5 5-5"></path></svg>',
@@ -87,8 +106,7 @@ html <- c(
   read_text("app/html/page.js"),
   read_text("app/twintwin/www/jersey.js"), "</script>",
   '</body>', '</html>')
-con <- file("app/html/twin-twin.html", open = "wb")   # always UTF-8, on any computer
+con <- file(OUT, open = "wb")   # always UTF-8, on any computer
 writeLines(enc2utf8(html), con, useBytes = TRUE)
 close(con)
-cat(sprintf("Saved: app/html/twin-twin.html (%.1f MB, %d player-seasons)\n",
-            file.size("app/html/twin-twin.html") / 1e6, sum(u$ready)))
+cat(sprintf("Saved: %s (%.1f MB, %d player-seasons)\n", OUT, file.size(OUT) / 1e6, sum(u$ready)))

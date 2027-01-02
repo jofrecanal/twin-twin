@@ -4,6 +4,7 @@ The code is encrypted, so without the password nobody can read it or use it from
 The password is in app/html/card_password.txt, only on this computer (.gitignore).
 Without that file the app is built without the "Generate card" button.
 Usage: python analysis/14_lock_card.py                 (after 13_app_html.R; update.py does it)
+       python analysis/14_lock_card.py public         (the version to publish, twin-twin-public.html)
        python analysis/14_lock_card.py --new-password  (choose or change the password)
 Encryption with Python's own library and the same steps in page.js (unlock): PBKDF2-SHA256 makes
 two keys; HMAC-SHA256 in counter mode encrypts and a second HMAC checks the password.
@@ -18,7 +19,7 @@ import sys
 from pathlib import Path
 
 DIR = Path("app/html")
-HTML, SECRET, EMPTY, ROUNDS = DIR / "twin-twin.html", DIR / "card_password.txt", "const CARD = null;", 600_000
+HTML, SECRET, EMPTY, ROUNDS = DIR / ("twin-twin-public.html" if "public" in sys.argv else "twin-twin.html"), DIR / "card_password.txt", "const CARD = null;", 600_000
 
 
 def b64(x):

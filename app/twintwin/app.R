@@ -66,7 +66,7 @@ jersey_button <- function(u, width) {
                  pattern = u$pattern, ink = u$number_color, pos = u$pos, age = u$age,
                  height = u$height, s = unname(unlist(u[d$box])))
   tags$button(type = "button", class = "jersey-button", `aria-haspopup` = "dialog",
-              `aria-label` = paste0("See ", u$name, ", ", u$season),
+              `aria-label` = paste0("See ", u$name, if (nzchar(u$number)) paste0(", number ", u$number), ", ", u$season),
               `data-player` = jsonlite::toJSON(player, auto_unbox = TRUE, na = "null", digits = 1),
               jersey(u, width))
 }
@@ -140,7 +140,7 @@ hero <- function(id) {
 }
 
 source_note <- function() tagList(
-  sprintf("Data: acb.com and Euroleague, regular seasons %s to %s.", min(units$season),
+  sprintf("Data: acb.com and EuroLeague, regular seasons %s to %s.", min(units$season),
           max(units$season)), br(),
   sprintf("%s is still being played. Updated %s.", d$so_far, d$updated))
 
@@ -254,9 +254,7 @@ server <- function(input, output, session) {
       `aria-pressed` = if (on) "true" else "false", label)
     div(class = "seasons",
       p(class = "seasons-title",
-        if (nrow(mine) > 1) paste0("Choose ", now$name, "\u2019s season:")
-        else if (now$ready) paste0("You can see ", now$name, "\u2019s twins for this season:")
-        else paste0(now$name, ", this season:")),
+        paste0(if (nrow(mine) > 1) "Choose ", now$name, "\u2019s season:")),
       div(class = "step", role = "group", `aria-label` = "League",
           span(class = "step-name", "League"),
           div(class = "leagues", lapply(leagues, function(l)

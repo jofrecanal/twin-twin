@@ -11,7 +11,8 @@
 const LEAGUES = ["EuroLeague", "ACB"];
 const $id = (x) => document.getElementById(x);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// For the search: no accents, apostrophes or full stops, and a hyphen is a space (O'Neale = oneale, J.J. = jj)
+const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f'\u2019\u2018\u00b4`.]/g, "").replace(/-/g, " ").toLowerCase();
 const unit = (i) => { const u = DATA.units[i]; return { id: u[0], person: u[1], first: u[2], surname: u[3], league: u[4], season: u[5], team: DATA.teams[u[6]], number: u[7], pir: u[8], v: u[9], box: u[10] }; };
 const seasonsOf = DATA.people.map(() => []);
 DATA.units.forEach((u, i) => seasonsOf[u[1]].push(i));   // already sorted, latest first
@@ -35,7 +36,7 @@ function jersey(u, width) {
 function jerseyButton(u, width) {
   const [team, base, second, pattern, ink] = u.team, [pos, age, height, ...s] = u.box;
   const player = { first: u.first, surname: u.surname, season: u.season, team, league: LEAGUES[u.league], number: u.number, base, second, pattern, ink, pos, age, height, s };
-  return `<button type="button" class="jersey-button" aria-haspopup="dialog" aria-label="See ${esc(DATA.people[u.person][0])}, ${u.season}" data-player="${esc(JSON.stringify(player))}">${jersey(u, width)}</button>`;
+  return `<button type="button" class="jersey-button" aria-haspopup="dialog" aria-label="See ${esc(DATA.people[u.person][0])}${u.number !== "" ? ", number " + u.number : ""}, ${u.season}" data-player="${esc(JSON.stringify(player))}">${jersey(u, width)}</button>`;
 }
 // before: something next to the button, such as the jersey, that opens on its own
 const fold = (cls, head, body, before) => `<div class="fold ${cls}">${before ? `<div class="fold-row">${before}` : ""}<button type="button" class="tap fold-button" aria-expanded="false">${head}</button>${before ? "</div>" : ""}<div class="fold-body"><div class="fold-inner">${body}</div></div></div>`;
@@ -89,7 +90,7 @@ function lookIn(i) {
     <label class="look-season"><span aria-hidden="true">${when || "Any season"}</span><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M4 7l5 5 5-5"></path></svg><select id="look-season" aria-label="Season of the twins"><option value="">Any season</option>${SEASONS.map((x) => `<option${x === when ? " selected" : ""}>${x}</option>`).join("")}</select></label></div></div>`;
 }
 
-const source = () => `Data: acb.com and Euroleague, regular seasons ${DATA.first_season} to ${DATA.last_season}.<br>${DATA.so_far} is still being played. Updated ${DATA.updated}.`;
+const source = () => `Data: acb.com and EuroLeague, regular seasons ${DATA.first_season} to ${DATA.last_season}.<br>${DATA.so_far} is still being played. Updated ${DATA.updated}.`;
 
 function twinList(i) {
   // Season in progress: he can be found before he has played enough (D46)
@@ -118,7 +119,7 @@ function seasons(i) {
     return m.length ? choice("league-tab", same === undefined ? m[0] : same, l, k === now[4]) : "";
   }).join("");
   const list = mine.filter((x) => u[x][4] === now[4]).map((x) => choice("season-tab", x, u[x][5], x === i)).join("");
-  return `<div class="seasons"><p class="seasons-title">${!one ? `Choose ${name}\u2019s season:` : DATA.twins[i].length ? `You can see ${name}\u2019s twins for this season:` : `${name}, this season:`}</p>
+  return `<div class="seasons"><p class="seasons-title">${one ? "" : "Choose "}${name}\u2019s season:</p>
     <div class="step" role="group" aria-label="League"><span class="step-name">League</span><div class="leagues">${leagues}</div></div>
     <div class="step" role="group" aria-label="Season"><span class="step-name">Season</span><div class="seasons-list">${list}</div></div>
     <p class="seasons-note">Past seasons when he played very little are not included.</p></div>`;
@@ -131,6 +132,7 @@ function show(i) {
   $id("hero").innerHTML = hero(i);
   $id("twins").innerHTML = twinList(i);
   $id("person").value = DATA.people[DATA.units[i][1]][0];
+  document.title = `${DATA.people[DATA.units[i][1]][0]} ${DATA.units[i][5]} \u00b7 Twin Twin`;
   try { history.replaceState(null, "", "#" + DATA.units[i][0]); } catch (e) { /* some browsers refuse it in local files */ }
   fitSurname();
 }

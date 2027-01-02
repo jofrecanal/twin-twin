@@ -6,9 +6,23 @@ window.drawCard = (function () {
   // Provisional: to change when the website has an address
   const BRAND = "Twin Twin, by cief sports", LINE = "Find your player\u2019s twin. Website coming soon.";
   const INK = "#0B0E0C", MUTED = "#56605A", RULE = "#B9C4BE", GREEN = "#12C46B", RED = "#FF2D3D", DARK_RED = "#C8102A";
-  // Canvas only knows some widths of Archivo by name; the rest is stretched from the closest one
-  const WIDTHS = { 72: ["condensed", 72 / 75], 80: ["condensed", 80 / 75], 85: ["semi-condensed", 85 / 87.5], 90: ["semi-condensed", 90 / 87.5], 100: ["normal", 1] };
-  const font = (o) => `${o.w || 400} ${WIDTHS[o.s || 100][0]} ${o.size}px ${o.f || "Inter"}, system-ui, sans-serif`;
+  // Safari ignores the width of the letters in a canvas, so every width of Archivo that the card
+  // uses becomes a font of its own ("Archivo 72"), made from the font inside the page
+  const WIDTHS = [72, 80, 85, 90, 100];
+  const font = (o) => `${o.w || 400} ${o.size}px ${o.f ? `"${o.f} ${o.s || 100}", ${o.f}` : "Inter"}, system-ui, sans-serif`;
+  let widthsReady = null;
+  function makeWidths() {
+    const faces = [];
+    for (const sheet of document.styleSheets) {
+      let rules = []; try { rules = sheet.cssRules; } catch (e) { /* a sheet from another website */ }
+      for (const r of rules) {
+        if (r.type !== 5 || !/Archivo/.test(r.style.getPropertyValue("font-family"))) continue;
+        for (const s of WIDTHS) faces.push(new FontFace("Archivo " + s, r.style.getPropertyValue("src"),
+          { weight: "700 900", stretch: s + "%", unicodeRange: r.style.getPropertyValue("unicode-range") || "U+0-10FFFF" }));
+      }
+    }
+    return Promise.all(faces.map((f) => f.load().then((x) => document.fonts.add(x))));
+  }
   const METRICS = { Archivo: [0.878, 0.21], Inter: [0.96875, 0.2412] };
   const logo = new Image();
   const logoReady = new Promise((ok, no) => { logo.onload = ok; logo.onerror = no; });
@@ -23,15 +37,16 @@ window.drawCard = (function () {
     c.scale(2, 2); c.fillStyle = "#FFF"; c.fillRect(0, 0, W, H);
     // Every letter that will be drawn, so that the browser brings the fonts first
     const letters = [me.first, me.surname, me.team[0], ...list.flatMap((t) => [person(t.tw), t.tw.team[0]])].join("") + "AZaz09%,-";
-    await Promise.all([logoReady, ...["900 condensed 90px Archivo", "900 semi-condensed 50px Archivo", "800 semi-condensed 44px Archivo", "700 32px Archivo", "400 20px Inter", "600 20px Inter", "700 20px Inter"].map((x) => document.fonts.load(x, letters + letters.toUpperCase()))]);
+    await (widthsReady ??= makeWidths());
+    await Promise.all([logoReady, ...["400 20px Inter", "600 20px Inter", "700 20px Inter", "800 20px Archivo"].map((x) => document.fonts.load(x, letters + letters.toUpperCase()))]);
 
     const set = (o) => { c.font = font(o); if ("letterSpacing" in c) c.letterSpacing = (o.ls || 0) * o.size + "px"; };
-    const width = (t, o) => { set(o); return c.measureText(t).width * WIDTHS[o.s || 100][1]; };
+    const width = (t, o) => { set(o); return c.measureText(t).width; };
     // `y` is the top of the line and `lh` its height, as in CSS
     function text(t, x, y, lh, o) {
-      const m = METRICS[o.f || "Inter"], w = width(t, o), k = WIDTHS[o.s || 100][1];
+      const m = METRICS[o.f || "Inter"], w = width(t, o);
       c.save(); c.fillStyle = o.color || INK; c.textBaseline = "alphabetic";
-      c.translate(o.right ? x - w : x, y + lh / 2 + (m[0] - m[1]) / 2 * o.size); c.scale(k, 1); c.fillText(t, 0, 0); c.restore();
+      c.translate(o.right ? x - w : x, y + lh / 2 + (m[0] - m[1]) / 2 * o.size); c.fillText(t, 0, 0); c.restore();
       return w;
     }
     const fit = (t, o, room) => { const w = width(t, o); return w > room ? { ...o, size: o.size * room / w } : o; };
@@ -43,8 +58,8 @@ window.drawCard = (function () {
       fill(S.inside, base); fill(S.inside, INK, 0.38); fill(S.collar, edge); fill(S.collar, INK, 0.22);
       fill(tee ? S.tee : S.outline, base); fill(S.patterns[pattern], second); fill(tee ? S.tee_trim : S.trim, edge);
       line("M23 3Q32 7 41 3", 1.6); line(tee ? S.tee : S.outline, 1.8);
-      const o = { f: "Archivo", w: 900, s: 80, size: 31, ls: -0.02 }, n = width(u.number, o), k = WIDTHS[80][1];
-      c.translate(32 - n / 2, 56); c.scale(k, 1); c.lineJoin = "round"; c.lineWidth = 5.5; c.strokeStyle = base; c.strokeText(u.number, 0, 0); c.fillStyle = ink; c.fillText(u.number, 0, 0);
+      const o = { f: "Archivo", w: 900, s: 80, size: 31, ls: -0.02 }, n = width(u.number, o);
+      c.translate(32 - n / 2, 56); c.lineJoin = "round"; c.lineWidth = 5.5; c.strokeStyle = base; c.strokeText(u.number, 0, 0); c.fillStyle = ink; c.fillText(u.number, 0, 0);
       c.restore();
     }
     const rule = (y, h, col) => { c.fillStyle = col; c.fillRect(L, y, R - L, h); };
@@ -102,7 +117,7 @@ window.drawCard = (function () {
     const lw = story ? 128 : 98, lh = lw * 990 / 810, F = story ? [40, 27, 22] : [31, 21, 17], bottom = story ? 1736 : 1044;
     c.drawImage(logo, R - lw, bottom - lh, lw, lh);
     const lines = [[BRAND, { f: "Archivo", w: 800, s: 90, size: F[0] }, 1.2], [LINE, { w: 600, size: F[1], color: "#075E36" }, 1.5],
-      [`100% is identical, 50% is a typical pair. Data: acb.com and Euroleague, ${DATA.updated}`, { size: F[2], color: MUTED }, 1.5]];
+      [`100% is identical, 50% is a typical pair. Data: acb.com and EuroLeague, ${DATA.updated}`, { size: F[2], color: MUTED }, 1.5]];
     let yy = bottom - lines.reduce((a, l) => a + l[1].size * l[2], 0);
     lines.forEach(([t, o, m]) => { text(t, L, yy, o.size * m, fit(t, o, R - lw - 40 - L)); yy += o.size * m; });
     return canvas;
