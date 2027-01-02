@@ -254,7 +254,7 @@ server <- function(input, output, session) {
       `aria-pressed` = if (on) "true" else "false", label)
     div(class = "seasons",
       p(class = "seasons-title",
-        if (nrow(mine) > 1) paste0("Choose when to see ", now$name, "\u2019s twins:")
+        if (nrow(mine) > 1) paste0("Choose ", now$name, "\u2019s season:")
         else if (now$ready) paste0("You can see ", now$name, "\u2019s twins for this season:")
         else paste0(now$name, ", this season:")),
       div(class = "step", role = "group", `aria-label` = "League",

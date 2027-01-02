@@ -18,6 +18,8 @@ twins <- dbGetQuery(con, "SELECT * FROM twins_temporades")
 nums  <- dbGetQuery(con, "SELECT * FROM shirt_numbers")
 emp   <- dbGetQuery(con, "SELECT acb_id, eur_id FROM emparellament")
 games <- dbGetQuery(con, "SELECT * FROM estadistiques WHERE lliga <> 'NBA'")
+scale <- dbGetQuery(con, "SELECT dimensio, mediana FROM twins_escala")
+heights <- dbGetQuery(con, "SELECT jugador_id, grup, alcada_cm FROM plantilles")
 people_names <- dbGetQuery(con, "SELECT jugador_id, nom FROM jugadors")
 dbDisconnect(con, shutdown = TRUE)
 jerseys <- readr::read_csv("data/team_jerseys.csv", show_col_types = FALSE)
@@ -182,6 +184,17 @@ units <- z |>
             number = coalesce(shirt_number, ""), pir, across(all_of(VARS$variable)),
             pos, age, height, across(all_of(BOX)), ready)
 
+# What the app needs to look for twins in one league or one season, with the same engine as
+# 06_twins.R: position group, height, the 18 z-scores and the median distances (D47)
+engine <- z |>
+  left_join(heights, by = "jugador_id") |>
+  transmute(unit = paste(jugador_id, temporada, sep = "|"),
+            group = match(grup, c("exterior", "aler", "interior")) - 1L, height = alcada_cm,
+            across(all_of(paste0("z_", VARS$variable))))
+SCALE <- scale$mediana[match(c("total", "Dieta de tir", "Creació", "Rebot", "Activitat defensiva",
+                               "Pes a l'atac", "Nivell"), scale$dimensio)]
+stopifnot(!anyNA(SCALE), !anyDuplicated(engine$unit), !anyNA(select(engine, starts_with("z_"))))
+
 tw <- twins |>
   transmute(unit = paste(jugador_id, temporada, sep = "|"), rank = rang,
             twin = paste(twin_id, twin_temporada, sep = "|"), similarity = similitud,
@@ -223,6 +236,6 @@ stopifnot(SO_FAR %in% units$season, units$g[units$season == SO_FAR & units$ready
 cat(sprintf("Season in progress: %s, updated %s\n", SO_FAR, updated))
 
 saveRDS(list(units = units, twins = tw, people = people, vars = VARS, sims = SIMS,
-             box = BOX, so_far = SO_FAR, updated = updated),
+             box = BOX, engine = engine, scale = SCALE, so_far = SO_FAR, updated = updated),
         "app/twintwin/app_data.rds")
 cat("Saved: app/twintwin/app_data.rds\n")

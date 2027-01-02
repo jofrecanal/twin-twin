@@ -34,6 +34,8 @@ k_per <- match(u$person, p$person) - 1L
 k_tea <- match(key(u), key(teams)) - 1L
 k_twi <- match(tw$twin, u$unit) - 1L
 B     <- as.matrix(u[d$box])
+g     <- d$engine[match(u$unit, d$engine$unit), ]
+Z     <- round(100 * as.matrix(as.data.frame(g)[paste0("z_", d$vars$variable)]), 3)   # z-scores x 100
 stopifnot(!anyNA(k_per), !anyNA(k_tea), !anyNA(k_twi), !anyNA(V[u$ready, ]), !anyNA(S))
 
 data <- list(
@@ -55,6 +57,9 @@ data <- list(
     one(as.integer(u$league[i] == "ACB")), one(u$season[i]), one(k_tea[i]), one(u$number[i]),
     one(u$pir[i]), unname(V[i, ]),
     c(list(one(u$pos[i]), one(u$age[i]), one(u$height[i])), lapply(unname(B[i, ]), one)))),
+  scale  = d$scale,
+  engine = lapply(seq_len(nrow(u)), function(i) if (u$ready[i])
+    c(list(one(g$group[i]), one(as.numeric(g$height[i]))), lapply(unname(Z[i, ]), one)) else one(NA)),
   twins  = lapply(split(seq_len(nrow(tw)), factor(tw$unit, levels = u$unit)), function(r)
     lapply(r, function(i) list(one(k_twi[i]), one(as.integer(round0(tw$similarity[i]))),
                                unname(S[i, ])))) |> unname())

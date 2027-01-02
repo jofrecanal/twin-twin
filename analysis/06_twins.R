@@ -124,6 +124,11 @@ sim_dims <- map(COLS_SIM, function(nom_dim) {
   D <- dist_ponderada(pesos |> filter(dimensio == nom_dim))
   pmax(100 - 50 * D / median(D[escala]), 0)   # matrix first: keeps its shape
 })
+# The app uses the same scale to look for twins in one league or one season (D47)
+escala_app <- tibble(dimensio = c("total", unname(COLS_SIM)),
+                     mediana = c(D_TIPICA, map_dbl(COLS_SIM, \(n)
+                       median(dist_ponderada(pesos |> filter(dimensio == n))[escala]))))
+dbWriteTable(con, "twins_escala", escala_app, overwrite = TRUE)
 cat(sprintf("\n== Similarity ==\nMedian distance of an allowed pair (= 50%%): %.3f\n", D_TIPICA))
 
 # 6. Validation: does a player find himself in the other league? ------------------

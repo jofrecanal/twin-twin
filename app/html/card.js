@@ -1,6 +1,6 @@
 // app/html/card.js · draws the shareable card of a player: post (1080 x 1080) or story (1080 x 1920).
 // It is not in the page as it is: analysis/14_lock_card.py encrypts it with the password.
-// It uses unit(), DATA and LEAGUES from page.js. LOGO is put here by 14_lock_card.py.
+// It uses unit(), twinsOf(), question(), DATA and LEAGUES from page.js. LOGO is put here by 14_lock_card.py.
 window.drawCard = (function () {
   "use strict";
   // Provisional: to change when the website has an address
@@ -15,7 +15,7 @@ window.drawCard = (function () {
   logo.src = "data:image/svg+xml;base64," + LOGO;
 
   return async function (i, story) {
-    const me = unit(i), list = DATA.twins[i].map(([k, sim]) => ({ tw: unit(k), sim })), best = list.length ? Math.max(...list.map((t) => t.sim)) : 0;
+    const me = unit(i), list = twinsOf(i).map(([k, sim]) => ({ tw: unit(k), sim })), best = list.length ? Math.max(...list.map((t) => t.sim)) : 0;
     const person = (u) => DATA.people[u.person][0];
     const H = story ? 1920 : 1080, W = 1080, L = 56, R = W - 56, canvas = document.createElement("canvas");
     canvas.width = W * 2; canvas.height = H * 2;
@@ -73,7 +73,7 @@ window.drawCard = (function () {
     // --- His twins ---
     rule(y, 9, GREEN); y += 9 + (story ? 18 : 10);
     const q = story ? 46 : 33;
-    text(`Who played like that in the ${LEAGUES[1 - me.league]}?`, L, y, q * 1.2, { f: "Archivo", w: 800, s: 90, size: q }); y += q * 1.2 + (story ? 18 : 10);
+    text(question(i), L, y, q * 1.2, fit(question(i), { f: "Archivo", w: 800, s: 90, size: q }, R - L)); y += q * 1.2 + (story ? 18 : 10);
     const S = story ? { g: 28, ht: 160, hr: 82, jc: 108, jt: 106, jr: 60, tag: 26, nt: 58, nr: 38, mt: 30, mr: 27, pt: 118, pr: 60 }
       : { g: 22, ht: 118, hr: 58, jc: 84, jt: 78, jr: 43, tag: 19, nt: 44, nr: 30, mt: 23, mr: 22, pt: 90, pr: 44 };
     const foot = story ? 1736 - 156 : 1044 - 120, room = foot - 14 - y;
