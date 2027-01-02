@@ -1,6 +1,6 @@
 """
 PT4 (D36) · Record linkage: quins jugadors de l'ACB i de l'Euroliga són la mateixa persona.
-Fa servir les plantilles de les 10 temporades (extract/plantilles_temporada.py), sense peticions.
+Fa servir les plantilles de totes les temporades (extract/plantilles_temporada.py), sense peticions.
   1. Candidats: el cognom de l'ACB és dins dels cognoms de l'Euroliga (nom o passaport).
   2. Es comparen l'edat (ACB: edat el dia de la descàrrega; Euroliga: data de naixement),
      l'alçada i la inicial del nom.
@@ -19,6 +19,8 @@ import duckdb
 import pandas as pd
 
 DATA_DESCARREGA = date(2026, 12, 15)   # les edats de l'ACB són les d'aquests dies
+# Rosters downloaded later have their own day in `descarregat` (2 Jan 2027). An age from the first
+# download is always used before a later one, so the pairs of finished seasons do not change.
 PARTICULES = {"de", "da", "del", "della", "di", "do", "dos", "la", "le", "van", "von", "der",
               "jr", "sr", "ii", "iii", "iv", "el"}
 ALIES = [  # (acb_id, eur_id) que les regles no troben
@@ -52,19 +54,23 @@ def edat_el(dia, naixement):
 
 
 pl = pd.concat([pd.read_csv(p) for p in sorted(Path("data/raw").glob("plantilles_20*.csv"))])
+if "descarregat" not in pl:
+    pl["descarregat"] = None
+primera = pl["descarregat"].isna() & pl["edat"].notna()
+pl.loc[pl["descarregat"].notna() & pl["jugador_id"].isin(pl.loc[primera, "jugador_id"]),
+       ["edat", "descarregat"]] = [None, None]
 
 
 def resum(df):
     return df.groupby("jugador_id").agg(
         nom=("nom", "last"), nom_pila=("nom_pila", "last"), cognom=("cognom", "last"),
-        edat=("edat", "median"), data_naixement=("data_naixement", "last"),
+        edat=("edat", "median"), dia=("descarregat", "first"), data_naixement=("data_naixement", "last"),
         alcada=("alcada_cm", "median"), temporades=("temporada", lambda s: ",".join(sorted(set(s))))
     ).reset_index()
 
 
 acb = resum(pl[pl["lliga"] == "ACB"])
 eur = resum(pl[pl["lliga"] == "EUROLIGA"])
-eur["edat"] = eur["data_naixement"].map(lambda x: edat_el(DATA_DESCARREGA, x))
 
 acb["cog"] = acb["cognom"].map(tokens)
 acb["pila"] = acb.apply(lambda r: set(tokens(r["nom_pila"])) | set(tokens(str(r["nom"]).split(" ")[0])), axis=1)
@@ -85,9 +91,11 @@ for _, a in acb.iterrows():
         continue
     for j in set.intersection(*(index.get(tk, set()) for tk in a["cog"])):
         e = eur.loc[j]
-        if pd.isna(a["edat"]) or pd.isna(e["edat"]) or abs(a["edat"] - e["edat"]) > 1:
+        dia = date.fromisoformat(a["dia"]) if isinstance(a["dia"], str) else DATA_DESCARREGA
+        e_edat = edat_el(dia, e["data_naixement"])
+        if pd.isna(a["edat"]) or e_edat is None or abs(a["edat"] - e_edat) > 1:
             continue
-        d_edat = abs(a["edat"] - e["edat"])
+        d_edat = abs(a["edat"] - e_edat)
         d_alc = abs(a["alcada"] - e["alcada"]) if pd.notna(a["alcada"]) and pd.notna(e["alcada"]) else None
         nom_igual = bool(a["pila"] & e["pila"])
         inicial = bool({x[0] for x in a["pila"]} & {x[0] for x in e["pila"]})

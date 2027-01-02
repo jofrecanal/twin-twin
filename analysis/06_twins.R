@@ -3,6 +3,9 @@
 # - The unit is the player-season (D37): Hezonja 2023-24 and Hezonja 2024-25 are two units.
 # - Twins come from the other league and from any season. A player is never his own twin,
 #   in any season, and each twin appears once per list, at his closest season.
+# - The season in progress is one more season, in both directions: a past player can get a
+#   current player as a twin. Only the % scale is fixed with the finished seasons, so the
+#   same pair does not change its % because of other players' new games (D46).
 # - Weighted Euclidean distance on the z-scores: every dimension weighs the same (D24).
 # - Total distance = 80% style + 20% level (D3). v4 = v3 + PIR per game in the level (D41).
 # - Position and height filter (D26, D28): no guard <-> big pairs; height within 7 cm
@@ -19,6 +22,7 @@ library(tidyr)
 library(purrr)
 
 W_ESTIL        <- 0.8   # D3
+EN_CURS        <- "2026-27"   # season in progress (D46)
 N_TOP          <- 3     # top 3, used in the checks
 N_DESAR        <- 7     # twins stored for each unit, as on the app card (D39)
 MARGE_ALCADA   <- 7     # cm (D26)
@@ -105,7 +109,9 @@ cat(sprintf("\n== Filter ==\nAllowed pairs: %.0f%%. Units with a wider margin: %
 
 # 5. Similarity percentage (D38) -------------------------------------------------
 # 100% = identical; 50% = the median pair among those that pass the filter; minimum 0%
-D_TIPICA  <- median(d_total[base & !mateixa_persona])
+# measured with the finished seasons only, so that the scale does not move every week (D46)
+escala    <- base & !mateixa_persona & outer(acb$temporada != EN_CURS, eur$temporada != EN_CURS, "&")
+D_TIPICA  <- median(d_total[escala])
 similitud <- function(d) pmax(0, 100 - 50 * d / D_TIPICA)
 
 # The same scale for each dimension, for the "why" of the app card (D40). Display only:
@@ -116,7 +122,7 @@ COLS_SIM <- c(sim_tir = "Dieta de tir", sim_creacio = "Creació", sim_rebot = "R
 stopifnot(setequal(COLS_SIM, dims$dimensio))
 sim_dims <- map(COLS_SIM, function(nom_dim) {
   D <- dist_ponderada(pesos |> filter(dimensio == nom_dim))
-  pmax(100 - 50 * D / median(D[base & !mateixa_persona]), 0)   # matrix first: keeps its shape
+  pmax(100 - 50 * D / median(D[escala]), 0)   # matrix first: keeps its shape
 })
 cat(sprintf("\n== Similarity ==\nMedian distance of an allowed pair (= 50%%): %.3f\n", D_TIPICA))
 
@@ -187,7 +193,7 @@ cat("Similarity of the first twin:\n"); print(summary(twins$similitud[twins$rang
 # 8. Examples --------------------------------------------------------------------
 cat("\n== Examples ==\n")
 for (nom_ex in c("HEZONJA, MARIO", "VEZENKOV, SASHA", "Facu Campazzo", "Marcelinho Huertas")) {
-  twins |> filter(nom == nom_ex, temporada %in% c("2024-25", "2025-26"), rang <= N_TOP) |>
+  twins |> filter(nom == nom_ex, temporada %in% c("2025-26", "2026-27"), rang <= N_TOP) |>
     transmute(nom, temporada, rang, twin_nom, twin_temporada, similitud = round(similitud)) |>
     arrange(temporada, rang) |> as.data.frame() |> print()
 }

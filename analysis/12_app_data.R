@@ -117,6 +117,10 @@ BOX <- setdiff(names(box), c("jugador_id", "temporada"))   # same order as in ww
 # date of birth from the EuroLeague.
 rosters <- list.files("data/raw", "^plantilles_20.*[.]csv$", full.names = TRUE) |>
   lapply(readr::read_csv, col_types = readr::cols(.default = "c")) |> bind_rows()
+# An age from the first download (December 2026) goes before one from a later download (D46)
+rosters <- rosters |>
+  mutate(edat = if_else(!is.na(descarregat) & any(is.na(descarregat) & !is.na(edat)), NA, edat),
+         .by = jugador_id)
 fact <- function(id, season, col) {
   r <- rosters |> select(id = jugador_id, r_season = temporada, value = all_of(col)) |>
     filter(!is.na(value))
@@ -195,7 +199,16 @@ cat(sprintf("Without position: %d, age: %d, height: %d. Ages from %d to %d\n", s
 cat("Different people with the same name:\n")
 print(people |> filter(name %in% name[duplicated(name)]))
 
+# Season in progress and the day of its download, for the notes of the app (D46)
+SO_FAR  <- "2026-27"
+updated <- readr::read_csv(sprintf("data/raw/acb/acb_jugadors_%s.csv", SO_FAR),
+                           show_col_types = FALSE)$EXTRACTED_AT |> as.Date() |> max()
+updated <- paste(as.integer(format(updated, "%d")), month.name[as.integer(format(updated, "%m"))],
+                 format(updated, "%Y"))   # in English on any computer
+stopifnot(SO_FAR %in% units$season, units$g[units$season == SO_FAR] >= 10)
+cat(sprintf("Season in progress: %s, updated %s\n", SO_FAR, updated))
+
 saveRDS(list(units = units, twins = tw, people = people, vars = VARS, sims = SIMS,
-             box = BOX),
+             box = BOX, so_far = SO_FAR, updated = updated),
         "app/twintwin/app_data.rds")
 cat("Saved: app/twintwin/app_data.rds\n")

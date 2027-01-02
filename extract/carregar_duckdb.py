@@ -6,7 +6,8 @@ Taules:
     ACB sense rivals, perquè la web no els publica (columnes rival_* buides, D18)
 L'NBA es manté a la base de dades però queda fora de la v1 (D16); només n'hi ha la 2025-26.
 PIR / valoració oficial de cada lliga a la columna `valoracio` (total de temporada, D41).
-PT4 (D35): carrega totes les temporades que tinguin fitxers a data/raw (2016-17 a 2025-26).
+PT4 (D35): carrega totes les temporades que tinguin fitxers a data/raw (2016-17 a 2026-27,
+que és la temporada en curs: els seus totals són fins al dia de la descàrrega).
 Ús: python extract/carregar_duckdb.py
 """
 import json
@@ -15,7 +16,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-TEMPORADES = [f"{a}-{str(a + 1)[-2:]}" for a in range(2016, 2026)]
+TEMPORADES = [f"{a}-{str(a + 1)[-2:]}" for a in range(2016, 2027)]
 BD = Path("data/twintwin.duckdb")
 RAW = Path("data/raw")
 

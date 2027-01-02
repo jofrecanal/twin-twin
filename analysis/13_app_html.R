@@ -37,6 +37,8 @@ B     <- as.matrix(u[d$box])
 stopifnot(!anyNA(k_per), !anyNA(k_tea), !anyNA(k_twi), !anyNA(V), !anyNA(S))
 
 data <- list(
+  so_far = one(d$so_far), updated = one(d$updated),
+  first_season = one(min(u$season)), last_season = one(max(u$season)),
   shapes = list(outline = one(shapes$OUTLINE), trim = one(shapes$TRIM),
                 inside = one(shapes$INSIDE), collar = one(shapes$COLLAR),
                 patterns = lapply(as.list(shapes$PATTERNS), one)),

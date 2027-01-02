@@ -38,6 +38,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .league-tab { font-size: 16px; }
 .league-tab[aria-pressed="true"] { border-color: var(--green); background: #E4F8EC; font-weight: 700; }
 .season-tab[aria-pressed="true"] { border-color: var(--green); background: var(--green); font-weight: 700; }
+.so-far { display: block; margin-top: 1px; font-size: 11px; line-height: 13px; font-weight: 600; }
+.games { display: block; margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--muted); }
 .seasons-note { padding-top: 10px; font-size: 13px; line-height: 18px; color: var(--muted); }
 
 /* Player */

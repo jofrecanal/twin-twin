@@ -6,6 +6,10 @@ PT3 (D26) / PT4 (D35) · Plantilles d'una temporada de l'ACB i l'Euroliga: posic
 Pausa de 3 s entre peticions (FONTS.md). El brut es guarda a data/raw/ (fora de Git, D10).
 Resultat: data/raw/plantilles_<temporada>.csv. La taula `plantilles` de DuckDB es fa amb totes
 les temporades descarregades (una fila per jugador: la temporada més recent amb alçada).
+The season in progress only adds players who were not in any finished season, so it never
+changes the position or height, nor the twins, of the past (2 Jan 2027).
+The ACB gives the age on the day of the download, so the CSV keeps that day (`descarregat`);
+new downloads of the same season keep the first age and its day.
 Grups (D26): Base/Escolta/Guard -> exterior · Alero/Ala-pívot/Forward -> aler · Pívot/Center -> interior
 Ús: python extract/plantilles_temporada.py 2016             (2016 = 2016-17; descarrega)
     python extract/plantilles_temporada.py 2016 --del-disc  (rellegeix el brut, sense peticions)
@@ -14,6 +18,7 @@ import json
 import re
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
 import duckdb
@@ -23,6 +28,7 @@ import requests
 CAP = {"User-Agent": "TwinTwin/0.1 (projecte personal no comercial)",
        "Accept": "text/html,application/json"}
 PAUSA = 3
+EN_CURS = "2026-27"   # season in progress
 ANY_EUR = int(next((a for a in sys.argv[1:] if a.isdigit()), 2025))
 TEMPORADA = f"{ANY_EUR}-{str(ANY_EUR + 1)[-2:]}"
 EDICIO = ANY_EUR - 1935   # editionId de l'ACB (2016 -> 81 ... 2025 -> 90)
@@ -106,7 +112,10 @@ def main():
     print("== ACB ==")
     for i, slug in enumerate(EQUIPS_ACB, 1):
         url = f"https://acb.com/es/liga/equipos/{slug}/plantilla?editionId={EDICIO}"
-        f = llegir_acb(baixa(url, DIR_ACB / f"{slug}.html", del_disc), slug)
+        fitxer = DIR_ACB / f"{slug}.html"
+        f = llegir_acb(baixa(url, fitxer, del_disc), slug)
+        dia = date.fromtimestamp(fitxer.stat().st_mtime).isoformat()
+        f = [x | {"descarregat": dia} for x in f]
         print(f"[{i:>2}/{len(EQUIPS_ACB)}] {slug:<40} {len(f):>3} jugadors")
         files += f
 
@@ -126,6 +135,11 @@ def main():
     df = (df.sort_values(["baixa", "alcada_cm"], na_position="last")
             .drop_duplicates("jugador_id").sort_values(["lliga", "equip", "nom"]))
     csv = Path(f"data/raw/plantilles_{TEMPORADA}.csv")
+    if csv.exists() and "descarregat" in pd.read_csv(csv, nrows=0):   # the first age seen stays
+        vell = pd.read_csv(csv).dropna(subset=["edat", "descarregat"]).set_index("jugador_id")
+        ja = df["jugador_id"].isin(vell.index)
+        for c in ("edat", "descarregat"):
+            df.loc[ja, c] = df.loc[ja, "jugador_id"].map(vell[c])
     df.to_csv(csv, index=False)
     print(f"\n{len(df)} jugadors -> {csv}")
 
@@ -148,8 +162,9 @@ def main():
 
     # Taula plantilles amb totes les temporades: una fila per jugador
     tot = pd.concat([pd.read_csv(p) for p in sorted(Path("data/raw").glob("plantilles_20*.csv"))])
-    tot = (tot.sort_values(["temporada", "alcada_cm"], ascending=[False, True], na_position="last")
-              .drop_duplicates("jugador_id"))
+    tot["en_curs"] = tot["temporada"] == EN_CURS
+    tot = (tot.sort_values(["en_curs", "temporada", "alcada_cm"], ascending=[True, False, True], na_position="last")
+              .drop_duplicates("jugador_id").drop(columns=["en_curs", "descarregat"], errors="ignore"))
     con = duckdb.connect("data/twintwin.duckdb")
     con.execute("CREATE OR REPLACE TABLE plantilles AS SELECT * FROM tot")
     con.close()

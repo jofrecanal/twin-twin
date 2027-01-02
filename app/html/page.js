@@ -4,6 +4,7 @@
 //   people  [name, last teams, other spellings]
 //   units   [id, person, first, surname, league (0 EuroLeague, 1 ACB), season, team, number, PIR, 18 percentiles,
 //            [position, age, height, 22 season stats (order in jersey.js)]]
+//   so_far, updated   the season in progress and the day of its data
 //   twins   for each unit: [unit, similarity, 6 similarities by dimension]
 "use strict";
 const LEAGUES = ["EuroLeague", "ACB"];
@@ -45,7 +46,7 @@ function dimension(d, sim, me, tw) {
 function hero(i) {
   const me = unit(i);
   return `<div class="hero"><h1><span class="first">${esc(me.first)}</span><span class="surname${/[^ -~]/.test(me.surname) ? " accented" : ""}">${esc(me.surname)}</span></h1>
-    <div class="hero-team">${jerseyButton(me, 96)}<div><span class="season">${me.season}</span><span class="league">${LEAGUES[me.league]}<br>${esc(me.team[0])}</span></div></div></div>`;
+    <div class="hero-team">${jerseyButton(me, 96)}<div><span class="season">${me.season}</span><span class="league">${LEAGUES[me.league]}<br>${esc(me.team[0])}</span>${me.season === DATA.so_far ? `<span class="games">So far: ${me.box[3]} games</span>` : ""}</div></div></div>`;
 }
 
 function twinList(i) {
@@ -58,7 +59,7 @@ function twinList(i) {
       DATA.dimensions.map((d, j) => dimension(d, dims[j], me, tw)).join(""), jerseyButton(tw, top ? 52 : 42));
   }).join("");
   return `<h2>Who played like that in the ${LEAGUES[1 - me.league]}?<span class="hint">Tap a jersey to see the player, or his name to see why they are twins.</span></h2>${twins}
-    <div class="foot">100% is identical, 50% is a typical pair of players.<br>Data: acb.com and Euroleague, regular seasons 2016-17 to 2025-26.</div>`;
+    <div class="foot">100% is identical, 50% is a typical pair of players.<br>Data: acb.com and Euroleague, regular seasons ${DATA.first_season} to ${DATA.last_season}.<br>${DATA.so_far} is still being played. Updated ${DATA.updated}.</div>`;
 }
 
 // Two steps: the league, then one of his seasons there
@@ -70,7 +71,7 @@ function seasons(i) {
     const m = mine.filter((x) => u[x][4] === k), same = m.find((x) => u[x][5] === now[5]);
     return m.length ? choice("league-tab", same === undefined ? m[0] : same, l, k === now[4]) : "";
   }).join("");
-  const list = mine.filter((x) => u[x][4] === now[4]).map((x) => choice("season-tab", x, u[x][5], x === i)).join("");
+  const list = mine.filter((x) => u[x][4] === now[4]).map((x) => choice("season-tab", x, u[x][5] + (u[x][5] === DATA.so_far ? '<span class="so-far">so far</span>' : ""), x === i)).join("");
   return `<div class="seasons"><p class="seasons-title">${one ? "You can see" : "Choose when to see"} ${name}\u2019s twins${one ? " for this season:" : ":"}</p>
     <div class="step" role="group" aria-label="League"><span class="step-name">League</span><div class="leagues">${leagues}</div></div>
     <div class="step" role="group" aria-label="Season"><span class="step-name">Season</span><div class="seasons-list">${list}</div></div>

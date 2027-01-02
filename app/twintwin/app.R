@@ -67,6 +67,8 @@ jersey_button <- function(u, width) {
 }
 
 unit <- function(id) as.list(units[id, ])
+# The season in progress says so on its button (D46)
+season_label <- function(s) if (s == d$so_far) tagList(s, span(class = "so-far", "so far")) else s
 pct  <- function(x) paste0(floor(x + 0.5), "%")
 chevron <- function() tags$svg(
   class = "chevron", `aria-hidden` = "true", viewBox = "0 0 18 18", tags$path(d = "M4 7l5 5 5-5"))
@@ -130,7 +132,8 @@ hero <- function(id) {
               me$surname)),
       div(class = "hero-team", jersey_button(me, 96),
           div(span(class = "season", me$season),
-              span(class = "league", me$league, br(), me$team))))
+              span(class = "league", me$league, br(), me$team),
+              if (me$season == d$so_far) span(class = "games", sprintf("So far: %d games", as.integer(me$g))))))
 }
 
 twin_list <- function(id) {
@@ -144,7 +147,9 @@ twin_list <- function(id) {
     lapply(seq_len(nrow(tw)), function(i) twin_row(as.list(tw[i, ]), me, top[i], sum(top) > 1)),
     div(class = "foot",
         "100% is identical, 50% is a typical pair of players.", br(),
-        "Data: acb.com and Euroleague, regular seasons 2016-17 to 2025-26.")
+        sprintf("Data: acb.com and Euroleague, regular seasons %s to %s.", min(units$season),
+                max(units$season)), br(),
+        sprintf("%s is still being played. Updated %s.", d$so_far, d$updated))
   )
 }
 
@@ -245,7 +250,7 @@ server <- function(input, output, session) {
       div(class = "step", role = "group", `aria-label` = "Season",
           span(class = "step-name", "Season"),
           div(class = "seasons-list", lapply(seq_len(nrow(here)), function(i)
-            choice("season-tab", here$unit[i], here$season[i], here$unit[i] == current())))),
+            choice("season-tab", here$unit[i], season_label(here$season[i]), here$unit[i] == current())))),
       p(class = "seasons-note", "Seasons when he played very little are not included."))
   })
 
