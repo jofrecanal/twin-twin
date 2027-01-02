@@ -24,5 +24,5 @@ Revisió: 7 d'octubre de 2026. Les condicions poden canviar: tornar-les a revisa
 2. Es publiquen resultats derivats (similituds, mètriques, gràfics), no taules d'estadístiques.
 3. L'app mostra el resultat de l'anàlisi, no una base de dades d'estadístiques actualitzada.
 4. Atribució visible a NBA.com, Euroleague i acb.com en tot el que es publiqui.
-5. Pauses entre peticions, descàrrega única i cache local.
+5. Pauses entre peticions, descàrrega única i cache local. The season in progress is the exception: it is downloaded again at most once a week, with the same pauses (update.py, D46).
 6. Cap ús comercial; si això canviés, demanar permís a les lligues.

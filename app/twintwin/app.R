@@ -67,8 +67,6 @@ jersey_button <- function(u, width) {
 }
 
 unit <- function(id) as.list(units[id, ])
-# The season in progress says so on its button (D46)
-season_label <- function(s) if (s == d$so_far) tagList(s, span(class = "so-far", "so far")) else s
 pct  <- function(x) paste0(floor(x + 0.5), "%")
 chevron <- function() tags$svg(
   class = "chevron", `aria-hidden` = "true", viewBox = "0 0 18 18", tags$path(d = "M4 7l5 5 5-5"))
@@ -250,7 +248,7 @@ server <- function(input, output, session) {
       div(class = "step", role = "group", `aria-label` = "Season",
           span(class = "step-name", "Season"),
           div(class = "seasons-list", lapply(seq_len(nrow(here)), function(i)
-            choice("season-tab", here$unit[i], season_label(here$season[i]), here$unit[i] == current())))),
+            choice("season-tab", here$unit[i], here$season[i], here$unit[i] == current())))),
       p(class = "seasons-note", "Seasons when he played very little are not included."))
   })
 

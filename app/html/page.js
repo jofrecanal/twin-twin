@@ -71,7 +71,7 @@ function seasons(i) {
     const m = mine.filter((x) => u[x][4] === k), same = m.find((x) => u[x][5] === now[5]);
     return m.length ? choice("league-tab", same === undefined ? m[0] : same, l, k === now[4]) : "";
   }).join("");
-  const list = mine.filter((x) => u[x][4] === now[4]).map((x) => choice("season-tab", x, u[x][5] + (u[x][5] === DATA.so_far ? '<span class="so-far">so far</span>' : ""), x === i)).join("");
+  const list = mine.filter((x) => u[x][4] === now[4]).map((x) => choice("season-tab", x, u[x][5], x === i)).join("");
   return `<div class="seasons"><p class="seasons-title">${one ? "You can see" : "Choose when to see"} ${name}\u2019s twins${one ? " for this season:" : ":"}</p>
     <div class="step" role="group" aria-label="League"><span class="step-name">League</span><div class="leagues">${leagues}</div></div>
     <div class="step" role="group" aria-label="Season"><span class="step-name">Season</span><div class="seasons-list">${list}</div></div>
