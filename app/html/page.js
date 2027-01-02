@@ -86,7 +86,7 @@ const question = (i) => `Who ${when === DATA.so_far ? "plays" : "played"} like t
 function lookIn(i) {
   const button = (l) => `<button type="button" class="tap look-league" data-league="${l}" aria-pressed="${l === target(i)}">${LEAGUES[l]}</button>`;
   return `<div class="look" role="group" aria-label="Look for his twins in"><span class="look-name">Look for his twins in</span><div class="look-row">${button(0)}${button(1)}
-    <select id="look-season" aria-label="Season of the twins"><option value="">Any season</option>${SEASONS.map((x) => `<option${x === when ? " selected" : ""}>${x}</option>`).join("")}</select></div></div>`;
+    <label class="look-season"><span aria-hidden="true">${when || "Any season"}</span><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M4 7l5 5 5-5"></path></svg><select id="look-season" aria-label="Season of the twins"><option value="">Any season</option>${SEASONS.map((x) => `<option${x === when ? " selected" : ""}>${x}</option>`).join("")}</select></label></div></div>`;
 }
 
 const source = () => `Data: acb.com and Euroleague, regular seasons ${DATA.first_season} to ${DATA.last_season}.<br>${DATA.so_far} is still being played. Updated ${DATA.updated}.`;
