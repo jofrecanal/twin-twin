@@ -31,6 +31,8 @@ app/validacio/dades_app.rds
 # Public app: data file (made by analysis/12_app_data.R)
 app/twintwin/app_data.rds
 app/html/twin-twin.html
+# Password of the shareable cards (analysis/14_lock_card.py)
+app/html/card_password.txt
 app/twintwin/rsconnect/
 
 # macOS

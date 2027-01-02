@@ -122,6 +122,14 @@ h2 { margin: 0; padding: 12px 0 10px; border-top: 6px solid var(--green); font-f
   .twin > .fold-body > .fold-inner { margin-left: 84px; }
 }
 
+/* Before a player is chosen: only the name of the app and the search */
+.page:has(.hero) .welcome { display: none; }
+.page:not(:has(.hero)) { display: block; max-width: 560px; padding-top: clamp(28px, 14vh, 140px); }
+.page:not(:has(.hero)) .side { position: static; display: flex; flex-direction: column; }
+.side > .welcome { order: -1; margin-bottom: 28px; }
+.welcome h1 { font-weight: 900; font-stretch: 72%; font-size: clamp(64px, 20vw, 104px); line-height: .9; letter-spacing: -0.02em; margin-left: -3px; }
+.welcome p { margin: 14px 0 0; font-size: 17px; line-height: 25px; }
+
 /* Jersey window (jersey.js, D45) */
 .jw { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; background: transparent; color: var(--ink); }
 .jw::backdrop { background: transparent; }

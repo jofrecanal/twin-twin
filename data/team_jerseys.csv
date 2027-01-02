@@ -4,11 +4,11 @@ ACB_asisa-joventut-8,Joventut,#2F8E62,#111111,sides,#FFFFFF
 ACB_barca-2,Barça,#154284,#A50044,stripes,#FFFFFF
 ACB_carplus-fuenlabrada-17,Fuenlabrada,#0067A8,#FF6A13,sides,#FFFFFF
 ACB_casademont-zaragoza-16,Zaragoza,#C8102E,#FFFFFF,plain,#FFFFFF
-ACB_coviran-granada-592,Granada,#C2213C,#111111,sides,#FFFFFF
+ACB_coviran-granada-592,Granada,#C2213C,#111111,tee,#FFFFFF
 ACB_dreamland-gran-canaria-5,Gran Canaria,#FFB718,#005BAA,sides,#0B0E0C
 ACB_fiatc-girona-591,Girona,#B32836,#FFFFFF,sides,#FFFFFF
 ACB_ilerna-lleida-658,Lleida,#AB1254,#FFFFFF,plain,#FFFFFF
-ACB_kidsandus-manresa-10,Manresa,#D5001E,#FFFFFF,stripes,#FFFFFF
+ACB_kidsandus-manresa-10,Manresa,#D5001E,#FFFFFF,top,#FFFFFF
 ACB_kosner-baskonia-3,Baskonia,#C8102E,#0B2A5B,stripes,#FFFFFF
 ACB_la-laguna-tenerife-28,Tenerife,#E9CD5F,#111111,sides,#111111
 ACB_leyma-coruna-657,Coruña,#E85204,#1B2A49,sides,#FFFFFF
@@ -16,7 +16,7 @@ ACB_monbus-obradoiro-57,Obradoiro,#4A96C4,#FFFFFF,plain,#FFFFFF
 ACB_morabanc-andorra-22,Andorra,#0B2A6B,#4FB3E8,sides,#FFFFFF
 ACB_movistar-estudiantes-6,Estudiantes,#94C4DB,#1B2A49,plain,#0B0E0C
 ACB_real-betis-baloncesto-15,Betis,#058E48,#FFFFFF,stripes,#FFFFFF
-ACB_real-madrid-9,Real Madrid,#FFFFFF,#4B3F91,plain,#4B3F91
+ACB_real-madrid-9,Real Madrid,#FFFFFF,#111111,plain,#111111
 ACB_recoletas-salud-san-pablo-burgos-549,Burgos,#00669E,#FF7A1A,sides,#FFFFFF
 ACB_rio-breogan-25,Breogán,#85ADEA,#FFFFFF,sides,#0B0E0C
 ACB_surne-bilbao-4,Bilbao,#000000,#FFFFFF,plain,#FFFFFF
@@ -40,7 +40,7 @@ EUR_GAL,Galatasaray,#A5192E,#FDB912,halves,#FFFFFF
 EUR_HTA,Hapoel Tel Aviv,#D8172B,#FFFFFF,sides,#FFFFFF
 EUR_IST,Anadolu Efes,#213557,#00A4D2,sides,#FFFFFF
 EUR_KHI,Khimki,#1F5AA6,#FFD200,sides,#FFFFFF
-EUR_MAD,Real Madrid,#FFFFFF,#4B3F91,plain,#4B3F91
+EUR_MAD,Real Madrid,#FFFFFF,#111111,plain,#111111
 EUR_MAL,Unicaja,#3D9C35,#5B2A86,stripes,#FFFFFF
 EUR_MCO,Monaco,#111111,#C9A24B,plain,#C9A24B
 EUR_MIL,Milan,#D4002A,#FFFFFF,plain,#FFFFFF

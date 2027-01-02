@@ -29,16 +29,20 @@
   function shoulders(p, small) {
     var W = small ? 366 : 640, T = small ? 124 : 196, strap = small ? 58 : 162, n1 = small ? 142 : 250, n2 = small ? 224 : 390,
       y = 8, dip = y + (small ? 20 : 34), e = W - strap, c = Math.round(T * 0.74), id = small ? "jw-clip-s" : "jw-clip";
+    // "tee": short sleeves, so no armholes. "top": the shoulders are in the second colour
+    var tee = p.pattern === "tee", top = p.pattern === "top", fill = top ? p.second : p.base, edge = top ? p.base : p.second, text = top ? p.base : p.ink;
     var neck = "M" + n1 + " " + y + "Q" + W / 2 + " " + dip + " " + n2 + " " + y;
     var shape = "M1.5 " + T + "Q" + (strap + 6) + " " + c + " " + strap + " " + y + "L" + n1 + " " + y + "Q" + W / 2 + " " + dip + " " + n2 + " " + y +
       "L" + e + " " + y + "Q" + (e - 6) + " " + c + " " + (W - 1.5) + " " + T;
-    var trim = "M" + e + " " + y + "Q" + (e - 6) + " " + c + " " + W + " " + T + "M" + strap + " " + y + "Q" + (strap + 6) + " " + c + " 0 " + T + neck;
+    if (tee) shape = "M1.5 " + T + "L1.5 " + c * 0.7 + "Q" + strap * 0.3 + " " + c * 0.25 + " " + strap + " " + y + "L" + n1 + " " + y + "Q" + W / 2 + " " + dip + " " + n2 + " " + y +
+      "L" + e + " " + y + "Q" + (W - strap * 0.3) + " " + c * 0.25 + " " + (W - 1.5) + " " + c * 0.7 + "L" + (W - 1.5) + " " + T;
+    var trim = tee ? neck : "M" + e + " " + y + "Q" + (e - 6) + " " + c + " " + W + " " + T + "M" + strap + " " + y + "Q" + (strap + 6) + " " + c + " 0 " + T + neck;
     return '<svg class="jw-top" aria-hidden="true" viewBox="0 0 ' + W + " " + T + '"><defs><clipPath id="' + id + '"><path d="' + shape + 'Z"></path></clipPath></defs>' +
-      '<path d="' + shape + "L" + (W - 1.5) + " " + (T + 2) + "L1.5 " + (T + 2) + 'Z" fill="' + p.base + '"></path>' +
-      '<g clip-path="url(#' + id + ')"><path d="' + trim + '" fill="none" stroke="' + p.second + '" stroke-width="' + (small ? 14 : 24) + '"></path></g>' +
+      '<path d="' + shape + "L" + (W - 1.5) + " " + (T + 2) + "L1.5 " + (T + 2) + 'Z" fill="' + fill + '"></path>' +
+      '<g clip-path="url(#' + id + ')"><path d="' + trim + '" fill="none" stroke="' + edge + '" stroke-width="' + (small ? 14 : 24) + '"></path></g>' +
       '<path d="' + shape + '" fill="none" stroke="#0B0E0C" stroke-opacity="0.35" stroke-width="3"></path>' +
-      '<text class="jw-first" x="' + W / 2 + '" y="' + (small ? 46 : 72) + '" fill="' + p.ink + '" font-size="' + (small ? 15 : 24) + '" data-room="' + (small ? 170 : 250) + '">' + esc(p.first) + "</text>" +
-      '<text class="jw-surname" x="' + W / 2 + '" y="' + (small ? 91 : 137) + '" fill="' + p.ink + '" font-size="' + (small ? 50 : 74) + '" data-room="' + (small ? 204 : 282) + '">' + esc(p.surname) + "</text></svg>";
+      '<text class="jw-first" x="' + W / 2 + '" y="' + (small ? 46 : 72) + '" fill="' + text + '" font-size="' + (small ? 15 : 24) + '" data-room="' + (small ? 170 : 250) + '">' + esc(p.first) + "</text>" +
+      '<text class="jw-surname" x="' + W / 2 + '" y="' + (small ? 91 : 137) + '" fill="' + text + '" font-size="' + (small ? 50 : 74) + '" data-room="' + (small ? 204 : 282) + '">' + esc(p.surname) + "</text></svg>";
   }
   function big(list, cls) {
     return '<dl class="jw-big ' + cls + '">' + list.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>"; }).join("") + "</dl>";
@@ -50,7 +54,7 @@
       ["Free throws", num(s[12]) + " / " + num(s[13])], ["Free-throw %", pct(s[14])],
       ["Offensive rebounds", num(s[15])], ["Defensive rebounds", num(s[16])], ["Turnovers", num(s[17])],
       ["Steals", num(s[18])], ["Blocks", num(s[19])], ["Fouls / fouls drawn", num(s[20]) + " / " + num(s[21])]];
-    var sides = { stripes: "jw-stripes", sides: "jw-band" }[p.pattern] || "";
+    var sides = { stripes: "jw-stripes", sides: "jw-band", tee: "jw-band" }[p.pattern] || "";
     return shoulders(p, small) + '<div class="jw-body ' + sides + '"><div class="jw-hem" aria-hidden="true"></div><div class="jw-text">' +
       '<div class="jw-when"><span class="jw-season">' + esc(p.season) + '</span><span class="jw-team">' + esc(p.team) + ", " + esc(p.league) + "</span></div>" +
       '<dl class="jw-facts"><div><dt>Position</dt><dd>' + or(p.pos) + "</dd></div><div><dt>Age</dt><dd>" + or(p.age) + "</dd></div><div><dt>Height</dt><dd>" + or(p.height, " cm") + "</dd></div><div><dt>Number</dt><dd>" + or(p.number) + "</dd></div></dl>" +
@@ -81,7 +85,7 @@
     var p = JSON.parse(button.dataset.player), svg = button.querySelector("svg"), small = window.innerWidth < 700, ink = textOn(p.base);
     var front = svg.cloneNode(true);
     front.removeAttribute("width"); front.removeAttribute("height"); front.removeAttribute("role"); front.removeAttribute("aria-label");
-    front.setAttribute("viewBox", "5 2 54 68");
+    front.setAttribute("viewBox", p.pattern === "tee" ? "0 2 64 68" : "5 2 54 68");
     var w = document.createElement("dialog");
     w.className = "jw" + (small ? " jw-small" : "");
     w.setAttribute("aria-label", (p.first + " " + p.surname).trim() + ", " + p.season);

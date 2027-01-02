@@ -14,9 +14,9 @@ for (x in c("units", "twins", "people", "vars")) d[[x]] <- as.data.frame(d[[x]])
 shapes <- new.env()
 for (e in parse("app/twintwin/app.R", encoding = "UTF-8")) {
   if (is.call(e) && identical(e[[1]], as.name("<-")) &&
-      deparse(e[[2]])[1] %in% c("OUTLINE", "TRIM", "INSIDE", "COLLAR", "PATTERNS")) eval(e, shapes)
+      deparse(e[[2]])[1] %in% c("OUTLINE", "TRIM", "INSIDE", "COLLAR", "TEE", "TEE_TRIM", "PATTERNS")) eval(e, shapes)
 }
-stopifnot(length(ls(shapes)) == 5)
+stopifnot(length(ls(shapes)) == 7)
 
 # Latest season first, and the EuroLeague before the ACB, so a player opens like in Shiny
 u  <- d$units[order(d$units$season, d$units$league, decreasing = TRUE), ]
@@ -41,6 +41,7 @@ data <- list(
   first_season = one(min(u$season)), last_season = one(max(u$season)),
   shapes = list(outline = one(shapes$OUTLINE), trim = one(shapes$TRIM),
                 inside = one(shapes$INSIDE), collar = one(shapes$COLLAR),
+                tee = one(shapes$TEE), tee_trim = one(shapes$TEE_TRIM),
                 patterns = lapply(as.list(shapes$PATTERNS), one)),
   dimensions = lapply(names(d$sims), function(n) {
     i <- which(d$vars$dimension == n)
@@ -67,15 +68,18 @@ html <- c(
   '<meta name="viewport" content="width=device-width, initial-scale=1">',
   '<meta name="description" content="Find a basketball player\'s twin in the other league: ACB and EuroLeague.">',
   paste0('<link rel="stylesheet" href="', fonts, '">'),
-  "<style>", read_text("app/twintwin/www/style.css"), read_text("app/html/search.css"), "</style>",
+  "<style>", read_text("app/twintwin/www/style.css"), read_text("app/html/search.css"), read_text("app/html/card.css"), "</style>",
   '</head>', '<body>', '<main class="page">',
   '<div class="side">', '<div class="search"><label for="person">Find a player</label>',
   '<input id="person" type="text" role="combobox" placeholder="Type a name" autocomplete="off" autocorrect="off" spellcheck="false" aria-expanded="false" aria-controls="options" aria-autocomplete="list">',
   '<svg class="chevron" aria-hidden="true" viewBox="0 0 18 18"><path d="M4 7l5 5 5-5"></path></svg>',
   '<ul id="options" role="listbox" aria-label="Players" hidden></ul></div>',
+  '<div class="welcome"><h1>Twin Twin</h1><p>Type a name and see his twins.</p></div>',
   '<div id="seasons"></div>', '<div id="hero"></div>', '</div>',
   '<div class="main"><div id="twins"></div></div>', '</main>',
-  "<script>", paste0("const DATA = ", json, ";"), read_text("app/html/page.js"),
+  "<script>", paste0("const DATA = ", json, ";"),
+  "const CARD = null;",   # the card maker, locked with a password (analysis/14_lock_card.py)
+  read_text("app/html/page.js"),
   read_text("app/twintwin/www/jersey.js"), "</script>",
   '</body>', '</html>')
 con <- file("app/html/twin-twin.html", open = "wb")   # always UTF-8, on any computer

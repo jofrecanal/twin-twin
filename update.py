@@ -40,7 +40,7 @@ BUILD = [("Database", ["extract/carregar_duckdb.py"]),
          ("Shirt numbers", ["extract/shirt_numbers.py"]),
          ("Possessions", ["analysis/03_possessions.R"]), ("Dimensions", ["analysis/04_dimensions.R"]),
          ("Twins", ["analysis/06_twins.R"]), ("App data", ["analysis/12_app_data.R"]),
-         ("App in one file", ["analysis/13_app_html.R"])]
+         ("App in one file", ["analysis/13_app_html.R"]), ("Lock of the cards", ["analysis/14_lock_card.py"])]
 
 
 class Stop(Exception):

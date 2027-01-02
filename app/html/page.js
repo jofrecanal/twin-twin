@@ -16,16 +16,17 @@ const seasonsOf = DATA.people.map(() => []);
 DATA.units.forEach((u, i) => seasonsOf[u[1]].push(i));   // already sorted, latest first
 // A player opens at his latest season with twins or, if he has none yet, at the one in progress
 const opening = (p) => seasonsOf[p].find((i) => DATA.twins[i].length) ?? seasonsOf[p][0];
-let current = 0;
+let current = -1;   // nobody yet
 
 // --- Card ---
 function jersey(u, width) {
-  const [team, base, second, pattern, ink] = u.team, p = DATA.shapes.patterns[pattern];
+  const [team, base, second, pattern, ink] = u.team, S = DATA.shapes, p = S.patterns[pattern];
+  const tee = pattern === "tee", outline = tee ? S.tee : S.outline, trim = pattern === "top" ? base : second;
   return `<svg class="jersey" role="img" aria-label="${u.number !== "" ? "Number " + u.number + ", " : ""}${esc(team)}" width="${width}" height="${Math.round(width * 72 / 64)}" viewBox="0 0 64 72">
-    <path d="${DATA.shapes.inside}" fill="${base}"></path><path d="${DATA.shapes.inside}" fill="#0B0E0C" fill-opacity="0.38"></path><path d="${DATA.shapes.collar}" fill="${second}"></path><path d="${DATA.shapes.collar}" fill="#0B0E0C" fill-opacity="0.22"></path>
-    <path d="${DATA.shapes.outline}" fill="${base}"></path>${p ? `<path d="${p}" fill="${second}"></path>` : ""}<path d="${DATA.shapes.trim}" fill="${second}"></path>
+    <path d="${S.inside}" fill="${base}"></path><path d="${S.inside}" fill="#0B0E0C" fill-opacity="0.38"></path><path d="${S.collar}" fill="${trim}"></path><path d="${S.collar}" fill="#0B0E0C" fill-opacity="0.22"></path>
+    <path d="${outline}" fill="${base}"></path>${p ? `<path d="${p}" fill="${second}"></path>` : ""}<path d="${tee ? S.tee_trim : S.trim}" fill="${trim}"></path>
     <path d="M23 3Q32 7 41 3" fill="none" stroke="#0B0E0C" stroke-opacity="0.4" stroke-width="1.6"></path>
-    <path d="${DATA.shapes.outline}" fill="none" stroke="#0B0E0C" stroke-opacity="0.4" stroke-width="1.8" stroke-linejoin="round"></path>
+    <path d="${outline}" fill="none" stroke="#0B0E0C" stroke-opacity="0.4" stroke-width="1.8" stroke-linejoin="round"></path>
     <text x="32" y="56" text-anchor="middle" fill="${ink}" stroke="${base}">${esc(u.number)}</text></svg>`;
 }
 // The jersey as a button: jersey.js opens it with the facts and stats of that season
@@ -64,7 +65,9 @@ function twinList(i) {
       `<span class="twin-text">${top ? `<span class="tag">${tied ? "Tied for closest twin" : "Closest twin"}</span>` : ""}<span class="twin-name">${esc(DATA.people[tw.person][0])}</span><span class="twin-team">${tw.season}, ${esc(tw.team[0])}</span></span><span class="twin-pct">${sim}%</span>`,
       DATA.dimensions.map((d, j) => dimension(d, dims[j], me, tw)).join(""), jerseyButton(tw, top ? 52 : 42));
   }).join("");
-  return `<h2>Who played like that in the ${LEAGUES[1 - me.league]}?<span class="hint">Tap a jersey to see the player, or his name to see why they are twins.</span></h2>${twins}
+  const LOCK = '<svg aria-hidden="true" width="18" height="20" viewBox="0 0 18 20"><path d="M4.5 9V6a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.2"></path><path d="M1.5 9h15v10h-15z" fill="currentColor"></path></svg>';
+  const card = CARD ? `<button type="button" class="tap card-button">${LOCK}Generate card</button>` : "";
+  return `<h2>Who played like that in the ${LEAGUES[1 - me.league]}?<span class="hint">Tap a jersey to see the player, or his name to see why they are twins.</span></h2>${twins}${card}
     <div class="foot">100% is identical, 50% is a typical pair of players.<br>${source()}</div>`;
 }
 
@@ -122,6 +125,58 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// --- Card maker: its code is encrypted in CARD and only the password opens it (14_lock_card.py) ---
+let maker = null;   // opened until the page is closed
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+async function unlock(password) {
+  const C = window.crypto && crypto.subtle;
+  if (!C) throw new Error("This browser cannot open the lock here. Try Chrome.");
+  const base = await C.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const keys = new Uint8Array(await C.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: bytes(CARD.salt), iterations: CARD.rounds }, base, 512));
+  const hmac = (k, use) => C.importKey("raw", k, { name: "HMAC", hash: "SHA-256" }, false, [use]);
+  const data = bytes(CARD.data);
+  if (!await C.verify("HMAC", await hmac(keys.slice(32), "verify"), bytes(CARD.tag), data)) return false;
+  const k = await hmac(keys.slice(0, 32), "sign"), blocks = [];
+  for (let n = 0; n * 32 < data.length; n++) blocks.push(C.sign("HMAC", k, new Uint8Array([n >>> 24, n >>> 16, n >>> 8, n])));
+  (await Promise.all(blocks)).forEach((b, n) => new Uint8Array(b).forEach((x, m) => { if (n * 32 + m < data.length) data[n * 32 + m] ^= x; }));
+  const s = document.createElement("script");
+  s.textContent = new TextDecoder().decode(data);   // it defines window.drawCard
+  document.head.appendChild(s);
+  return true;
+}
+function cardWindow() {
+  const i = current, u = unit(i), w = document.createElement("dialog");
+  w.className = "card-window"; w.setAttribute("aria-label", "Generate card");
+  const end = () => { w.close(); w.remove(); };
+  const top = `<div class="card-head"><strong>${esc(DATA.people[u.person][0])}, ${u.season}</strong><button type="button" class="card-close" aria-label="Close">\u00d7</button></div>`;
+  function ask() {
+    w.innerHTML = top + '<form class="card-form"><label for="card-password">Password</label><input id="card-password" type="password" autocomplete="off"><p class="card-error" role="alert"></p><button type="submit" class="tap card-main">Open</button></form>';
+    w.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const b = w.querySelector(".card-main"), err = w.querySelector(".card-error"); b.disabled = true; err.textContent = "";
+      try { if (await unlock(w.querySelector("input").value)) { maker = true; return make(false); } err.textContent = "Wrong password"; } catch (x) { err.textContent = x.message; }
+      b.disabled = false; w.querySelector("input").select();
+    });
+  }
+  async function make(story) {
+    w.innerHTML = top + `<div class="card-kinds"><button type="button" class="tap card-kind" aria-pressed="${!story}">Post</button><button type="button" class="tap card-kind" aria-pressed="${story}">Story</button></div><div class="card-image"><p>Drawing\u2026</p></div>`;
+    w.querySelectorAll(".card-kinds button").forEach((b, n) => b.addEventListener("click", () => make(n === 1)));
+    const canvas = await window.drawCard(i, story), blob = new Blob([bytes(canvas.toDataURL("image/png").split(",")[1])], { type: "image/png" });   // toBlob can wait for seconds
+    if (!w.isConnected || (w.querySelectorAll(".card-kinds button")[1].getAttribute("aria-pressed") === "true") !== story) return;
+    const url = URL.createObjectURL(blob), name = `Twin Twin - ${u.surname} ${u.season}${story ? " story" : ""}.png`;
+    w.querySelector(".card-image").innerHTML = `<img alt="Card of ${esc(DATA.people[u.person][0])}" src="${url}"><a class="tap card-main" download="${esc(name)}" href="${url}">Save image</a>`;
+  }
+  w.addEventListener("click", (e) => {
+    const r = w.getBoundingClientRect(), out = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (e.target.closest(".card-close") || (e.target === w && out)) end();   // the cross, or outside the window
+  });
+  w.addEventListener("cancel", (e) => { e.preventDefault(); end(); });
+  document.body.appendChild(w);
+  if (maker) make(false); else ask();
+  w.showModal();
+}
+document.addEventListener("click", (e) => { if (e.target.closest(".card-button")) cardWindow(); });
+
 // --- Search: every word typed must be in the name, with or without accents ---
 const index = DATA.people.map((p) => plain(p[0] + " " + p[2]));
 const box = $id("person"), menu = $id("options");
@@ -142,11 +197,11 @@ function mark(n) {
   else if (li.offsetTop + li.offsetHeight > menu.scrollTop + menu.clientHeight) menu.scrollTop = li.offsetTop + li.offsetHeight - menu.clientHeight;
 }
 function close() { menu.hidden = true; box.setAttribute("aria-expanded", "false"); box.removeAttribute("aria-activedescendant"); }
-function pick(n) { if (!hits.length) return; const p = hits[n]; close(); show(DATA.units[current][1] === p ? current : opening(p)); box.blur(); }
+function pick(n) { if (!hits.length) return; const p = hits[n]; close(); show(current >= 0 && DATA.units[current][1] === p ? current : opening(p)); box.blur(); }
 box.addEventListener("focus", () => { box.value = ""; find(); });
 box.addEventListener("click", () => { if (menu.hidden) { box.value = ""; find(); } });
 box.addEventListener("input", find);
-box.addEventListener("blur", () => { close(); box.value = DATA.people[DATA.units[current][1]][0]; });
+box.addEventListener("blur", () => { close(); box.value = current < 0 ? "" : DATA.people[DATA.units[current][1]][0]; });
 box.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") { e.preventDefault(); mark(on + 1); }
   else if (e.key === "ArrowUp") { e.preventDefault(); mark(on - 1); }
@@ -156,10 +211,10 @@ box.addEventListener("keydown", (e) => {
 menu.addEventListener("mousedown", (e) => e.preventDefault());   // keep the box open while choosing
 menu.addEventListener("click", (e) => { const li = e.target.closest("[data-n]"); if (li) pick(+li.dataset.n); });
 
-// --- Start: the player in the link, or Campazzo ---
+// --- Start: the player in the link; without one, only the search ---
 function fromLink() { let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* broken link */ } return DATA.units.findIndex((u) => u[0] === h); }
 const start = fromLink();
-show(start >= 0 ? start : Math.max(0, DATA.units.findIndex((u) => u[0] === "EUR_005928|2025-26")));
+if (start >= 0) show(start);
 window.addEventListener("hashchange", () => { const i = fromLink(); if (i >= 0 && i !== current) show(i); });
 window.addEventListener("resize", fitSurname);
 if (document.fonts) document.fonts.ready.then(fitSurname);
